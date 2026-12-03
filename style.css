@@ -10,6 +10,51 @@ body {
 }
 
 h1 { font-size: 28px; }
+
+/* Le titre de chaque onglet laisse la place au rond QG à gauche */
+.onglet > h1 {
+  margin: 4px 0 15px 66px;
+  line-height: 52px;
+}
+
+/* ===== Petit rond QG en haut à gauche (sur tous les onglets) ===== */
+.bouton-qg {
+  position: fixed;
+  top: 12px;
+  left: 10px;
+  z-index: 1800;                   /* sous les fenêtres et les notifications */
+  width: 54px;
+  height: 54px;
+  margin: 0;
+  border-radius: 50%;
+  border: 3px solid #ff5c5c;       /* l'anneau rouge, forme du QG */
+  background: linear-gradient(to bottom, #5a5a5a, #2a2a2a);
+  color: white;
+  font-size: 17px;
+  font-weight: bold;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+}
+.bouton-qg.actif {                 /* quand on est sur l'onglet QG */
+  border-color: white;
+  background: #ff5c5c;
+}
+.badge-qg {                        /* petit rond avec le nombre d'alertes non vues */
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  border-radius: 11px;
+  border: 2px solid white;
+  background: red;
+  color: white;
+  font-size: 13px;
+  line-height: 18px;
+  box-sizing: border-box;
+}
+.badge-qg.cache { display: none; }
 h2 { font-size: 22px; color: #aaa; margin-bottom: 5px; }
 
 /* Un bloc d'information */
@@ -418,6 +463,10 @@ button:disabled { opacity: 0.4; }
 .j-case { display: flex; align-items: center; gap: 10px; cursor: pointer; }
 .j-case input { width: 26px; height: 26px; flex-shrink: 0; }
 .j-message { font-size: 16px; font-weight: normal; }   /* texte du journal du QG */
+.j-statut { font-size: 12px; font-weight: normal; color: #bbb; text-align: right; max-width: 70px; }
+.jour.en-attente { border-left-style: dashed; opacity: 0.75; }   /* message pas encore parti */
+.jour.en-attente .j-statut { color: orange; font-weight: bold; }
+.deuxieme-ligne { margin-top: 6px; }                    /* 2e rangée de cases météo */
 .j-petit { font-size: 14px; max-width: 55%; }
 .petite-valeur { font-size: 20px; }
 

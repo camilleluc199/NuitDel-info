@@ -23,6 +23,13 @@ function afficherOnglet(nom) {
   window.scrollTo(0, 0);
   if (nom === "outils") majOutils();
 
+  // le rond QG : allumé quand on est sur le QG, et les alertes deviennent "vues"
+  document.getElementById("bouton-qg").classList.toggle("actif", nom === "qg");
+  if (nom === "qg") {
+    alertesNonLues = 0;
+    majBadgeQG();
+  }
+
   // petite astuce : la carte Leaflet doit être "réveillée" quand on revient dessus
   if (nom === "cockpit" && carte !== null) carte.invalidateSize();
 }
@@ -157,12 +164,51 @@ notifElement.addEventListener("pointerup", function (e) {
 // Ajoute une ligne dans le journal du QG
 let nbMessagesQG = 0;
 let nbAlertesQG = 0;
+let alertesNonLues = 0; // pour le badge du petit rond QG
+
+// ---------- File d'attente : sans réseau, les messages attendent ----------
+// (comme une boîte d'envoi d'emails ; en vrai ils partiraient par satellite)
+let fileQG = [];
+
+// Case "Liaison" du QG : combien de messages attendent
+function majAttenteQG() {
+  if (fileQG.length > 0) {
+    document.getElementById("q-liaison-texte").textContent = fileQG.length + " en attente";
+  }
+}
+
+// Le réseau est revenu : on envoie tout ce qui attendait, LES ALERTES D'ABORD
+function envoyerFileQG() {
+  if (fileQG.length === 0) return;
+  const alertes = fileQG.filter(m => m.estUneAlerte);
+  const autres = fileQG.filter(m => !m.estUneAlerte);
+  const ordre = alertes.concat(autres);
+  for (const m of ordre) {
+    m.statut.textContent = "envoyé à " + heureMaintenant();
+    m.li.classList.remove("en-attente");
+  }
+  const nombre = ordre.length;
+  fileQG = [];
+  envoyerAuQG("Réseau revenu : " + nombre + " message(s) en attente envoyé(s), les alertes en premier");
+}
+
+// Met à jour le badge rouge sur le rond QG (caché s'il n'y a rien de nouveau)
+function majBadgeQG() {
+  const badge = document.getElementById("badge-qg");
+  badge.textContent = alertesNonLues;
+  badge.classList.toggle("cache", alertesNonLues === 0);
+  document.getElementById("bouton-qg").setAttribute("aria-label",
+    alertesNonLues === 0 ? "Ouvrir le QG" : "Ouvrir le QG, " + alertesNonLues + " nouvelle(s) alerte(s)");
+}
 
 function envoyerAuQG(texte) {
   const estUneAlerte = texte.startsWith("ALERTE");
   nbMessagesQG++;
   if (estUneAlerte) {
     nbAlertesQG++;
+    // si on n'est pas déjà sur l'onglet QG, c'est une alerte "pas encore vue"
+    if (document.getElementById("qg").classList.contains("cache")) alertesNonLues++;
+    majBadgeQG();
     document.getElementById("q-derniere").textContent = heureMaintenant();
   }
 
@@ -175,7 +221,19 @@ function envoyerAuQG(texte) {
   const message = document.createElement("span");
   message.className = "j-label j-message";
   message.textContent = estUneAlerte ? texte.replace("ALERTE : ", "") : texte;
-  li.append(heure, message);
+
+  // statut : "envoyé" si on a du réseau, sinon le message attend dans la file
+  const statut = document.createElement("span");
+  statut.className = "j-statut";
+  if (navigator.onLine) {
+    statut.textContent = "envoyé";
+  } else {
+    statut.textContent = "en attente";
+    li.classList.add("en-attente");
+    fileQG.push({ li: li, statut: statut, estUneAlerte: estUneAlerte });
+    majAttenteQG();
+  }
+  li.append(heure, message, statut);
   document.getElementById("journal-qg").prepend(li); // le plus récent en haut
 
   // les petites cases du QG
@@ -500,9 +558,9 @@ function chargerMeteo() {
   // past_days=3 → on reçoit aussi les 3 derniers jours (pour les archives)
   const url = "https://api.open-meteo.com/v1/forecast"
     + "?latitude=" + lieu.lat + "&longitude=" + lieu.lon
-    + "&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code"
+    + "&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,wind_gusts_10m"
     + "&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,precipitation_probability"
-    + "&daily=temperature_2m_max,weather_code,precipitation_probability_max"
+    + "&daily=temperature_2m_max,weather_code,precipitation_probability_max,uv_index_max"
     + "&past_days=3&forecast_days=7&timezone=auto";
 
   fetch(url)
@@ -537,14 +595,90 @@ function chargerMeteo() {
       if (orageDemain) alerte("Orage prévu demain !");
       else if (tempMaxDemain > 45) alerte("Demain > 45°C : reporter la sortie ?");
 
+      // --- 2e rangée : UV, froid de la nuit, rafales, risque de tempête de sable ---
+      const iAuj = iDemain - 1;
+      const uv = j.uv_index_max ? j.uv_index_max[iAuj] : null;
+
+      // température la plus basse dans les 18 prochaines heures (= la nuit qui vient)
+      const h = donnees.hourly;
+      const iHeure = h.time.indexOf(donnees.current.time.slice(0, 13) + ":00");
+      let nuitMin = null;
+      if (iHeure !== -1) {
+        nuitMin = Math.round(Math.min(...h.temperature_2m.slice(iHeure, iHeure + 18)));
+      }
+      const rafales = donnees.current.wind_gusts_10m;
+      afficherDangers(uv, nuitMin, rafales === undefined ? null : Math.round(rafales), vent, humidite);
+
       // si la fenêtre "Archives et prévisions" est ouverte, on la met à jour
       if (!document.getElementById("fenetre-meteo").classList.contains("cache")) afficherFenetre();
     })
     .catch(function () {
-      document.getElementById("maj-meteo").textContent = "⚠️ Pas de connexion : météo indisponible";
+      document.getElementById("maj-meteo").textContent = "Pas de connexion : météo indisponible";
+      document.getElementById("conseil-temps").textContent = "Pas de connexion : météo indisponible.";
       document.getElementById("verdict-meteo").className = "pastille"; // grise = inconnu
       document.getElementById("verdict-meteo").setAttribute("aria-label", "inconnu");
     });
+}
+
+// UV, nuit, rafales et sable (séparé pour que le bouton de démo puisse l'utiliser)
+function afficherDangers(uv, nuitMin, rafales, vent, humidite) {
+  // --- UV : 0-2 faible, 3-7 moyen à fort, 8 et plus très fort ---
+  if (uv === null || uv === undefined) {
+    document.getElementById("uv").textContent = "--";
+  } else {
+    document.getElementById("uv").textContent = Math.round(uv);
+    if (uv >= 8) colorer("uv", "danger");
+    else if (uv >= 3) colorer("uv", "attention");
+    else colorer("uv", "ok");
+  }
+
+  // --- Nuit : le désert peut devenir très froid ---
+  if (nuitMin === null) {
+    document.getElementById("nuit").textContent = "--";
+  } else {
+    document.getElementById("nuit").textContent = nuitMin;
+    if (nuitMin < 5) colorer("nuit", "danger");
+    else if (nuitMin < 12) colorer("nuit", "attention");
+    else colorer("nuit", "ok");
+  }
+
+  // --- Rafales de vent ---
+  if (rafales === null) {
+    document.getElementById("rafales").textContent = "--";
+  } else {
+    document.getElementById("rafales").textContent = rafales;
+    if (rafales >= 60) colorer("rafales", "danger");
+    else if (rafales >= 40) colorer("rafales", "attention");
+    else colorer("rafales", "ok");
+  }
+
+  // --- Risque de tempête de sable : ESTIMATION à partir du vent et de l'air sec ---
+  // (le sable se soulève plus facilement quand il y a beaucoup de vent et que l'air est sec)
+  const r = rafales === null ? vent : rafales;
+  let risque = "faible";
+  if (r >= 50 || (vent >= 35 && humidite < 30)) risque = "fort";
+  else if (r >= 35 || vent >= 25) risque = "moyen";
+
+  const sable = document.getElementById("sable");
+  document.getElementById("sable-texte").textContent = risque;
+  if (risque === "fort") {
+    sable.innerHTML = forme("triangle", "red");
+    colorer("sable", "danger");
+    alerte("Risque de tempête de sable : protège tes yeux et ton matériel, reste au camp.");
+  } else if (risque === "moyen") {
+    sable.innerHTML = forme("carre", "orange");
+    colorer("sable", "attention");
+  } else {
+    sable.innerHTML = forme("cercle", "#2ecc40");
+    colorer("sable", "ok");
+  }
+
+  // --- Conseil (le plus important d'abord) ---
+  let conseil = "Conditions correctes.";
+  if (nuitMin !== null && nuitMin < 12) conseil = "Nuit fraîche (" + nuitMin + " °C) : prévois des vêtements chauds.";
+  if (uv !== null && uv >= 8) conseil = "UV très forts (" + Math.round(uv) + ") : crème, chapeau et lunettes de soleil.";
+  if (risque === "fort") conseil = "Risque de tempête de sable (estimation) : reste au camp.";
+  document.getElementById("conseil-temps").textContent = conseil;
 }
 
 // Ces 2 fonctions sont séparées pour que les boutons de démo puissent les utiliser
@@ -1348,6 +1482,11 @@ function simulerChaleur() {
   afficherTemperature(52);
 }
 
+function simulerTempeteSable() {
+  afficherOnglet("cockpit");
+  afficherDangers(11, 9, 75, 45, 8); // UV 11, nuit 9 °C, rafales 75 km/h, vent 45 km/h, air sec
+}
+
 function simulerSerpent() {
   document.getElementById("ch2019").innerHTML = forme("triangle", "red"); // triangle rouge = danger
   document.getElementById("ch2019-texte").textContent = "SERPENT !";
@@ -1561,7 +1700,7 @@ function majReseau() {
   }
   majConseilMateriel();
 }
-window.addEventListener("online", function () { majReseau(); envoyerAuQG("Réseau revenu"); });
+window.addEventListener("online", function () { majReseau(); envoyerFileQG(); });
 window.addEventListener("offline", function () { majReseau(); alerte("Plus de réseau : météo et QG indisponibles"); });
 
 

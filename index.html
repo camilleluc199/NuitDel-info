@@ -22,6 +22,13 @@
     <button class="notif-fermer" onclick="fermerNotif()" aria-label="Fermer la notification">×</button>
   </div>
 
+  <!-- Petit rond "QG" en haut à gauche, visible sur tous les onglets.
+       Le badge rouge compte les alertes pas encore vues. -->
+  <button id="bouton-qg" class="bouton-qg" onclick="afficherOnglet('qg')" aria-label="Ouvrir le QG">
+    QG
+    <span id="badge-qg" class="badge-qg cache">0</span>
+  </button>
+
   <!-- ========================================================= -->
   <!-- ONGLET 1 : COCKPIT                                         -->
   <!-- ========================================================= -->
@@ -38,6 +45,7 @@
           <button onclick="changerLieuMeteo()">Changer le lieu</button>
         </p>
         <p class="cache" id="maj-meteo"></p> <!-- caché, mais utilisé par app.js -->
+        <p class="petit" id="conseil-temps"></p>
       </header>
 
       <!-- Un grand cadre : 4 petites cases sur une ligne + 1 bouton en dessous -->
@@ -66,6 +74,35 @@
             <span class="mini-titre">Vent</span>
             <span id="vent" class="mini-valeur">--</span>
             <span class="mini-unite">km/h</span>
+          </div>
+
+        </div>
+
+        <!-- 2e rangée : les dangers du désert -->
+        <div class="meteo-ligne deuxieme-ligne">
+
+          <div class="meteo-mini">
+            <span class="mini-titre">UV</span>
+            <span id="uv" class="mini-valeur">--</span>
+            <span id="uv-texte" class="mini-unite">max du jour</span>
+          </div>
+
+          <div class="meteo-mini">
+            <span class="mini-titre">Nuit</span>
+            <span id="nuit" class="mini-valeur">--</span>
+            <span class="mini-unite">°C min</span>
+          </div>
+
+          <div class="meteo-mini">
+            <span class="mini-titre">Rafales</span>
+            <span id="rafales" class="mini-valeur">--</span>
+            <span class="mini-unite">km/h</span>
+          </div>
+
+          <div class="meteo-mini">
+            <span class="mini-titre">Sable</span>
+            <span id="sable" class="mini-valeur">--</span>
+            <span id="sable-texte" class="mini-unite">risque</span>
           </div>
 
         </div>
@@ -362,7 +399,7 @@
           <div class="meteo-mini">
             <span class="mini-titre">Messages</span>
             <span id="q-messages" class="mini-valeur">0</span>
-            <span class="mini-unite">envoyés</span>
+            <span class="mini-unite">au total</span>
           </div>
           <div class="meteo-mini">
             <span class="mini-titre">Alertes</span>
@@ -389,6 +426,7 @@
       <button class="meteo-bouton" onclick="simulerOrage()">Simuler un orage</button>
       <button class="meteo-bouton" onclick="simulerChaleur()">Simuler 52 °C</button>
       <button class="meteo-bouton" onclick="simulerSerpent()">Simuler un serpent</button>
+      <button class="meteo-bouton" onclick="simulerTempeteSable()">Simuler une tempête de sable</button>
     </section>
 
     <section class="bloc">
@@ -576,7 +614,6 @@
     <button data-onglet="taches" onclick="afficherOnglet('taches')"><span class="forme forme-carre" style="--couleur:#2ecc40"></span><br>Tâches</button>
     <button data-onglet="sortie" onclick="afficherOnglet('sortie')"><span class="forme forme-triangle" style="--couleur:orange"></span><br>Sortie</button>
     <button data-onglet="vigilance" onclick="afficherOnglet('vigilance')"><span class="forme forme-losange" style="--couleur:#c77dff"></span><br>Vigilance</button>
-    <button data-onglet="qg" onclick="afficherOnglet('qg')"><span class="forme forme-anneau" style="--couleur:#ff5c5c"></span><br>QG</button>
     <button data-onglet="outils" onclick="afficherOnglet('outils')"><span class="forme forme-ovale" style="--couleur:#f4c430"></span><br>Outils</button>
   </nav>
 

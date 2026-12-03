@@ -18,11 +18,11 @@ Aucune installation : ouvrir `index.html` dans **Chrome** ou **Edge**.
 
 | Onglet | Rôle |
 |---|---|
-| 🧭 **Cockpit** | 4 blocs : Météo, Santé, Technologie (téléphone et robots), Position |
+| 🧭 **Cockpit** | 4 blocs : Météo (avec UV, froid de la nuit, rafales, risque de tempête de sable), Santé, Technologie (téléphone et robots), Position |
 | ✅ **Tâches** | Tâches du jour avec heure limite, heure de réalisation, compteur et retards |
 | 🎒 **Sortie** | Calcul du paquetage (eau, nourriture, matériel), vérification que les batteries tiennent toute la sortie, bouton « Tout est prêt » |
 | 🧠 **Vigilance** | Test de réflexe, historique, détection d'une baisse, test automatique, alerte si pas de réponse |
-| 📡 **QG** | Journal de tout ce qui est envoyé au QG + boutons de démo (orage, chaleur, serpent) |
+| 📡 **QG** | Petit rond en haut à gauche de chaque onglet, avec un badge pour les alertes non vues. Journal de tout ce qui est envoyé au QG, file d'attente hors ligne (les messages partent au retour du réseau, les alertes en premier), boutons de démo (orage, chaleur, serpent, tempête de sable) |
 | 🧰 **Outils** | Boussole avec flèches vers le camp et l'hélisurface, direction écrite en toutes lettres, coucher du soleil calculé hors ligne, SOS en morse (écran, vibration, son, position au QG), lampe |
 
 Chaque onglet suit la même présentation : de grands rectangles en dégradé de gris, un titre
@@ -61,5 +61,7 @@ les données de santé restent sur le téléphone.
 ## ⚠️ Limites connues
 
 - Sans internet : pas de nouvelle météo ni de carte (le reste de l'appli fonctionne).
-- Le QG n'est pas un vrai serveur : les messages sont affichés dans l'onglet QG.
+- Le QG n'est pas un vrai serveur : les messages sont affichés dans l'onglet QG
+  (en vrai, ils partiraient par liaison satellite).
+- Le risque de tempête de sable est une estimation (vent, rafales, air sec).
 - Le pouls et les robots sont simulés.
