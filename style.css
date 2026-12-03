@@ -595,3 +595,38 @@ button:disabled { opacity: 0.4; }
 }
 .ecran-plein p { color: #888; font-size: 18px; margin-bottom: 40px; }
 .ecran-plein.cache { display: none; }  /* sinon "display: flex" ci-dessus l'emporte sur "cache" */
+
+/* ===== Cases cliquables et fiche d'une case ===== */
+.meteo-mini.cliquable { cursor: pointer; position: relative; padding-top: 16px; } /* place pour le "i" */
+.meteo-mini.cliquable:hover { background: rgba(255, 255, 255, 0.08); }
+.meteo-mini.cliquable:focus { outline: 3px solid #4da3ff; outline-offset: 2px; }
+/* petit "i" en haut à droite pour montrer qu'on peut toucher la case */
+.meteo-mini.cliquable::after {
+  content: "i";
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid #aaa;
+  color: #aaa;
+  font-size: 10px;
+  font-style: italic;
+  font-weight: bold;
+  line-height: 13px;
+  text-align: center;
+}
+
+.case-rubrique {
+  margin: 16px 0 6px 0;
+  padding-bottom: 4px;
+  font-size: 17px;
+  color: white;
+  border-bottom: 1px solid #666;
+}
+.case-texte { margin: 0; font-size: 17px; line-height: 1.4; }
+.case-liste { margin: 0; padding-left: 20px; font-size: 16px; line-height: 1.4; }
+.case-liste li { margin: 4px 0; }
+.j-quand { flex: 1; }
+#case-etat .pastille { margin-right: 4px; }

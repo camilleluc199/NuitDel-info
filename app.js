@@ -559,7 +559,7 @@ function chargerMeteo() {
   const url = "https://api.open-meteo.com/v1/forecast"
     + "?latitude=" + lieu.lat + "&longitude=" + lieu.lon
     + "&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,wind_gusts_10m"
-    + "&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,precipitation_probability"
+    + "&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,precipitation_probability,uv_index,wind_gusts_10m"
     + "&daily=temperature_2m_max,weather_code,precipitation_probability_max,uv_index_max"
     + "&past_days=3&forecast_days=7&timezone=auto";
 
@@ -654,10 +654,7 @@ function afficherDangers(uv, nuitMin, rafales, vent, humidite) {
 
   // --- Risque de tempête de sable : ESTIMATION à partir du vent et de l'air sec ---
   // (le sable se soulève plus facilement quand il y a beaucoup de vent et que l'air est sec)
-  const r = rafales === null ? vent : rafales;
-  let risque = "faible";
-  if (r >= 50 || (vent >= 35 && humidite < 30)) risque = "fort";
-  else if (r >= 35 || vent >= 25) risque = "moyen";
+  const risque = risqueSable(vent, rafales, humidite); // calcul dans la partie 9
 
   const sable = document.getElementById("sable");
   document.getElementById("sable-texte").textContent = risque;
@@ -2120,4 +2117,476 @@ function lancerSOS() {
     i++;
   }
   signalSuivant();
+}
+
+
+// -------------------------------------------------------------
+// 9. FICHES DES CASES DU COCKPIT
+//    On touche une case → une fenêtre explique ce que c'est, l'état actuel,
+//    quoi faire, les risques, et montre l'historique.
+// -------------------------------------------------------------
+
+// Le texte de chaque fiche. conseils = ce qu'on affiche selon l'état de la case.
+const INFOS_CASES = {
+  ciel: {
+    titre: "Ciel", source: "Réel — météo Open-Meteo",
+    definition: "Le temps qu'il fait en ce moment.",
+    maintenant: {
+      ok: "Pas de pluie ni d'orage en ce moment.",
+      attention: "Le temps change : le ciel est à surveiller.",
+      danger: "Un orage est en cours ou tout proche. Dans le désert, il peut remplir les lits de rivière à sec en quelques minutes.",
+    },
+    conseils: { ok: "Rien à faire de particulier. Pense quand même à te protéger du soleil.", attention: "Surveille le ciel et reste près d'un abri.", danger: "Mets-toi à l'abri, éloigne-toi des lits de rivière et des points hauts, ne sors pas du camp." },
+    risques: ["Crues soudaines dans les lits de rivière à sec.", "Foudre sur un terrain plat et découvert."],
+  },
+  temp: {
+    titre: "Température", source: "Réel — météo Open-Meteo",
+    definition: "La température de l'air en ce moment.",
+    maintenant: {
+      ok: "La température est supportable : le corps arrive à se refroidir normalement.",
+      attention: "Il fait très chaud (plus de 35 °C) : le corps commence à avoir du mal à se refroidir.",
+      danger: "Chaleur extrême (plus de 45 °C) : le corps n'arrive presque plus à se refroidir, le coup de chaleur peut arriver vite.",
+    },
+    conseils: { ok: "Continue à boire régulièrement.", attention: "Limite les efforts, reste à l'ombre aux heures chaudes et bois souvent.", danger: "Reste à l'ombre, ne fais aucun effort, bois et rafraîchis-toi. Reporte toute sortie." },
+    risques: ["Coup de chaleur.", "Besoin en eau beaucoup plus grand.", "Le téléphone et les batteries peuvent surchauffer."],
+  },
+  humidite: {
+    titre: "Humidité", source: "Réel — météo Open-Meteo",
+    definition: "La quantité d'eau dans l'air.",
+    maintenant: {
+      ok: "L'air n'est pas trop sec : la perte d'eau du corps reste normale.",
+      attention: "L'air est très sec (moins de 10 %) : tu perds beaucoup d'eau en respirant et par la peau, sans le sentir.",
+      danger: "L'air est extrêmement sec : la déshydratation peut arriver très vite.",
+    },
+    conseils: { ok: "Rien de particulier.", attention: "Bois plus que d'habitude, même sans soif, et protège tes lèvres et tes yeux.", danger: "Surveille de près ta consommation d'eau." },
+    risques: ["Déshydratation sans s'en rendre compte.", "Lèvres, yeux et nez qui se dessèchent.", "Air sec + vent = sable qui se soulève."],
+  },
+  vent: {
+    titre: "Vent", source: "Réel — météo Open-Meteo",
+    definition: "La vitesse moyenne du vent en ce moment.",
+    maintenant: {
+      ok: "Le vent est faible : il ne soulève pas le sable et ne gêne pas.",
+      attention: "Le vent est fort (plus de 40 km/h) : il peut soulever du sable et gêner la marche.",
+      danger: "Le vent est violent (plus de 60 km/h) : sable dans l'air, matériel en danger, marche très difficile.",
+    },
+    conseils: { ok: "Rien de particulier.", attention: "Fixe bien le matériel et protège tes yeux.", danger: "Reste au camp, protège le matériel, ne pars pas en sortie." },
+    risques: ["Visibilité réduite par le sable.", "Déshydratation plus rapide.", "Panneaux solaires, éolienne et tente abîmés."],
+  },
+  uv: {
+    titre: "Indice UV", source: "Réel — météo Open-Meteo",
+    definition: "La force des rayons du soleil aujourd'hui (le maximum de la journée).",
+    maintenant: {
+      ok: "Les UV sont faibles aujourd'hui : le soleil brûle peu.",
+      attention: "Les UV sont forts aujourd'hui : une peau non protégée peut brûler en moins d'une heure.",
+      danger: "Les UV sont très forts aujourd'hui (8 ou plus) : une peau non protégée brûle en quelques minutes, et les yeux souffrent de la réverbération sur le sable.",
+    },
+    conseils: { ok: "Une protection légère suffit.", attention: "Chapeau, lunettes de soleil et crème.", danger: "Couvre ta peau, chapeau, lunettes, crème toutes les 2 heures, et évite le soleil de midi." },
+    risques: ["Coups de soleil et brûlures.", "Lésions des yeux.", "Les brûlures aggravent la déshydratation."],
+  },
+  nuit: {
+    titre: "Froid de la nuit", source: "Réel — prévisions Open-Meteo",
+    definition: "La température la plus basse prévue dans les 18 prochaines heures.",
+    maintenant: {
+      ok: "La nuit qui vient sera douce : pas de risque de froid.",
+      attention: "La nuit qui vient sera fraîche (moins de 12 °C) : l'écart avec la chaleur du jour fatigue le corps.",
+      danger: "La nuit qui vient sera froide (moins de 5 °C) : risque de refroidissement en dormant.",
+    },
+    conseils: { ok: "Pas de précaution particulière.", attention: "Prévois des vêtements chauds et un bon sac de couchage.", danger: "Couvre-toi bien, ne dors pas à même le sol, garde les batteries au chaud." },
+    risques: ["Hypothermie pendant le sommeil.", "Batteries qui se vident plus vite au froid."],
+  },
+  rafales: {
+    titre: "Rafales", source: "Réel — météo Open-Meteo",
+    definition: "Les coups de vent les plus forts en ce moment.",
+    maintenant: {
+      ok: "Les rafales sont faibles : pas de coups de vent dangereux.",
+      attention: "Les rafales sont fortes (plus de 40 km/h) : des coups de vent brusques peuvent déplacer le matériel léger.",
+      danger: "Les rafales sont violentes (plus de 60 km/h) : elles peuvent arracher la tente et soulever beaucoup de sable.",
+    },
+    conseils: { ok: "Rien de particulier.", attention: "Attache le matériel léger et évite les crêtes de dunes.", danger: "Reste au camp et mets le matériel à l'abri." },
+    risques: ["Tente ou matériel emportés.", "Sable soulevé d'un coup.", "Perte d'équilibre sur une crête de dune."],
+  },
+  sable: {
+    titre: "Risque de tempête de sable", source: "Estimation à partir du vent, des rafales et de l'humidité",
+    definition: "Une estimation : aucune source ne donne directement les tempêtes de sable.",
+    maintenant: {
+      ok: "Le risque est faible : le vent n'est pas assez fort pour soulever beaucoup de sable.",
+      attention: "Le risque est moyen : le vent peut soulever du sable par moments et réduire la visibilité.",
+      danger: "Le risque est fort : vent puissant et air sec, une tempête de sable peut se former et cacher tous les repères.",
+    },
+    conseils: { ok: "Rien de particulier.", attention: "Prépare un foulard et des lunettes, garde la boussole à portée de main.", danger: "Reste au camp, protège tes yeux, ta bouche et le matériel. Si tu es dehors, abrite-toi et ne bouge plus." },
+    risques: ["Se perdre faute de visibilité.", "Yeux et respiration irrités.", "Électronique et panneaux solaires abîmés."],
+  },
+  pouls: {
+    titre: "Pouls", source: "Simulé — viendrait d'une montre connectée",
+    definition: "Le nombre de battements du cœur par minute.",
+    maintenant: {
+      ok: "Ton pouls est normal.",
+      attention: "Ton pouls est élevé (plus de 110) : c'est souvent un signe d'effort, de chaleur ou de manque d'eau.",
+      danger: "Ton pouls est très élevé (plus de 130) : ton corps est en difficulté, cela peut annoncer un coup de chaleur ou un malaise.",
+    },
+    conseils: { ok: "Continue comme ça, avec des pauses régulières.", attention: "Arrête l'effort, mets-toi à l'ombre et bois.", danger: "Arrête tout, repose-toi à l'ombre, bois, et préviens le QG si ça ne baisse pas." },
+    risques: ["Coup de chaleur.", "Déshydratation.", "Malaise."],
+  },
+  eau: {
+    titre: "Eau bue", source: "Réel — ce que l'explorateur note avec le bouton",
+    definition: "L'eau bue aujourd'hui, comparée à ce qu'il aurait fallu boire à cette heure-ci.",
+    maintenant: {
+      ok: "Tu as bu assez pour cette heure de la journée.",
+      attention: "Tu as environ 1 L de retard sur ce que tu aurais dû boire.",
+      danger: "Tu as 2 L de retard ou plus : ton corps commence à manquer d'eau.",
+    },
+    conseils: { ok: "Continue à boire régulièrement.", attention: "Bois maintenant, par petites gorgées.", danger: "Bois tout de suite et évite tout effort." },
+    risques: ["Baisse de vigilance et d'énergie.", "Coup de chaleur plus probable.", "La soif arrive trop tard."],
+  },
+  "vigilance-sante": {
+    titre: "Vigilance", source: "Réel — temps de réaction mesuré par le test",
+    definition: "Le temps de réaction de ton dernier test de réflexes.",
+    maintenant: {
+      ok: "Tes réflexes sont bons (moins de 400 ms) : tu es bien éveillé.",
+      attention: "Tes réflexes sont un peu lents (entre 400 et 700 ms) : la fatigue ou la chaleur commence à agir.",
+      danger: "Tes réflexes sont lents (plus de 700 ms) ou tu n'as pas répondu : ta vigilance est faible.",
+    },
+    conseils: { ok: "Tout va bien.", attention: "Fais une pause et bois.", danger: "Repose-toi, ne pars pas en sortie, refais un test plus tard." },
+    risques: ["Chute ou mauvaise décision.", "Malaise qui passe inaperçu."],
+  },
+  activite: {
+    titre: "Activité", source: "Réel — accéléromètre du téléphone",
+    definition: "Le téléphone détecte s'il bouge.",
+    maintenant: {
+      ok: "Le téléphone bouge : tu es actif.",
+      attention: "Le téléphone ne bouge plus depuis un moment.",
+      danger: "Le téléphone ne bouge plus depuis trop longtemps : c'est peut-être un malaise, le QG a été prévenu.",
+    },
+    conseils: { ok: "Rien à faire.", attention: "Si tout va bien, bouge simplement le téléphone.", danger: "Si tout va bien, bouge le téléphone pour annuler l'inquiétude." },
+    risques: ["Malaise sans témoin.", "Chute avec perte de connaissance."],
+  },
+  "bat-tel": {
+    titre: "Batterie du téléphone", source: "Réel — batterie du téléphone",
+    definition: "La charge du téléphone qui sert de cockpit.",
+    maintenant: {
+      ok: "La batterie est suffisante.",
+      attention: "La batterie est à moins de 50 % : elle risque de ne pas tenir toute une sortie.",
+      danger: "La batterie est presque vide (moins de 20 %) : tu risques de perdre le GPS, la boussole et le contact avec le QG.",
+    },
+    conseils: { ok: "Rien à faire.", attention: "Recharge au camp avec le panneau solaire.", danger: "Branche le téléphone tout de suite et ne pars pas sans batterie externe." },
+    risques: ["Plus de GPS ni de boussole.", "Plus d'alertes ni de QG."],
+  },
+  reseau: {
+    titre: "Réseau", source: "Réel — connexion du téléphone",
+    definition: "Indique si le téléphone peut communiquer avec le QG.",
+    maintenant: {
+      ok: "Tu es connecté : les messages partent tout de suite au QG.",
+      attention: "Tu es hors ligne : les messages attendent dans une file et partiront au retour du réseau.",
+      danger: "Tu es hors ligne.",
+    },
+    conseils: { ok: "Rien à faire.", attention: "Évite les sorties risquées tant que le réseau n'est pas revenu.", danger: "Évite les sorties risquées." },
+    risques: ["Le QG n'est pas prévenu à temps.", "Météo qui n'est plus mise à jour."],
+  },
+  "bat-qrx": {
+    titre: "Robot QrX16", source: "Simulé — robot imaginé par le sujet",
+    definition: "La mule robot qui porte le matériel et peut te ramener au camp.",
+    maintenant: {
+      ok: "QrX16 est chargé et prêt.",
+      attention: "La batterie de QrX16 est à moins de 50 % : elle risque de ne pas tenir une longue sortie.",
+      danger: "La batterie de QrX16 est presque vide : il ne pourrait pas te ramener en cas d'urgence.",
+    },
+    conseils: { ok: "Rien à faire.", attention: "Prévois une recharge avant une longue sortie.", danger: "Envoie-le se recharger (bouton Détails et commandes)." },
+    risques: ["Pas de retour automatique en cas d'urgence.", "Robot bloqué loin du camp."],
+  },
+  ch2019: {
+    titre: "Robot CH2019", source: "Simulé — robot imaginé par le sujet",
+    definition: "Le robot qui surveille les alentours du camp.",
+    maintenant: {
+      ok: "Rien à signaler autour du camp.",
+      attention: "CH2019 surveille quelque chose : reste attentif.",
+      danger: "CH2019 vient de détecter un serpent près du camp.",
+    },
+    conseils: { ok: "Rien à faire.", attention: "Regarde où tu marches.", danger: "Ne t'approche pas, regarde où tu mets les pieds et les mains, secoue chaussures et sac avant de les utiliser." },
+    risques: ["Morsure venimeuse loin des secours.", "Serpent caché sous le sable, les pierres ou le matériel."],
+  },
+  "gps-precision": {
+    titre: "Précision du GPS", source: "Réel — GPS du téléphone",
+    definition: "La marge d'erreur de ta position.",
+    maintenant: {
+      ok: "Ta position est précise : tu peux te fier au GPS.",
+      attention: "Ta position est moyennement précise (plus de 30 m d'erreur).",
+      danger: "Ta position est imprécise (plus de 100 m d'erreur) : la direction du camp peut être fausse.",
+    },
+    conseils: { ok: "Rien à faire.", attention: "Va dans un endroit dégagé.", danger: "Ne te fie pas seulement au GPS : utilise aussi la boussole et tes repères." },
+    risques: ["Mauvaise direction vers le camp.", "Secours qui cherchent au mauvais endroit."],
+  },
+  "dist-camp": {
+    titre: "Distance au camp", source: "Réel — calculée avec le GPS",
+    definition: "La distance à vol d'oiseau jusqu'au camp (le vrai trajet est plus long).",
+    maintenant: {
+      ok: "Tu es près du camp (moins de 10 km).",
+      attention: "Tu es assez loin du camp (plus de 10 km) : le retour demandera du temps, de l'eau et de l'énergie.",
+      danger: "Tu es loin du camp (plus de 30 km) : en cas de problème, l'aide mettra longtemps à arriver.",
+    },
+    conseils: { ok: "Rien à faire.", attention: "Garde assez d'eau pour le retour et surveille l'heure du coucher du soleil.", danger: "Vérifie ton eau et ta batterie, et repère l'hélisurface la plus proche." },
+    risques: ["Manquer d'eau sur le retour.", "Être surpris par la nuit.", "Secours plus longs."],
+  },
+  helisurface: {
+    titre: "Hélisurface la plus proche", source: "Réel — calculée avec le GPS",
+    definition: "La zone où un hélicoptère peut se poser pour t'évacuer.",
+    maintenant: {
+      ok: "Une hélisurface est proche (moins de 20 km) : une évacuation serait rapide.",
+      attention: "L'hélisurface la plus proche est à plus de 20 km : une évacuation prendrait du temps.",
+      danger: "L'hélisurface la plus proche est à plus de 50 km : une évacuation serait longue.",
+    },
+    conseils: { ok: "Rien à faire.", attention: "Garde de la marge d'eau et de batterie.", danger: "Évite toute prise de risque." },
+    risques: ["Évacuation longue.", "Hélicoptère bloqué par une tempête de sable."],
+  },
+  vitesse: {
+    titre: "Vitesse", source: "Réel — GPS du téléphone",
+    definition: "Ta vitesse de déplacement (0 sur un ordinateur).",
+    maintenant: {
+      ok: "Ton rythme est normal.",
+      attention: "Ton rythme est inhabituel.",
+      danger: "Ton rythme est inquiétant.",
+    },
+    conseils: { ok: "Fais des pauses régulières à l'ombre.", attention: "Ralentis et fais une pause.", danger: "Arrête-toi et repose-toi." },
+    risques: ["Fatigue et transpiration plus fortes."],
+  },
+};
+
+// Les cases météo ont un vrai historique horaire (Open-Meteo) : quelle colonne lire
+const COLONNES_METEO = {
+  ciel: "weather_code", temp: "temperature_2m", humidite: "relative_humidity_2m",
+  vent: "wind_speed_10m", rafales: "wind_gusts_10m", uv: "uv_index",
+};
+
+// Même calcul que dans la case "Sable"
+function risqueSable(vent, rafales, humidite) {
+  const r = rafales === null || rafales === undefined ? vent : rafales;
+  if (r >= 50 || (vent >= 35 && humidite < 30)) return "fort";
+  if (r >= 35 || vent >= 25) return "moyen";
+  return "faible";
+}
+
+// État (couleur) d'une valeur météo, avec les mêmes seuils que les cases
+function etatMeteo(id, v) {
+  if (v === null || v === undefined) return "";
+  if (id === "temp") return v > 45 ? "danger" : (v > 35 ? "attention" : "ok");
+  if (id === "humidite") return v < 10 ? "attention" : "ok";
+  if (id === "vent") return v > 60 ? "danger" : (v > 40 ? "attention" : "ok");
+  if (id === "rafales") return v >= 60 ? "danger" : (v >= 40 ? "attention" : "ok");
+  if (id === "uv") return v >= 8 ? "danger" : (v >= 3 ? "attention" : "ok");
+  if (id === "nuit") return v < 5 ? "danger" : (v < 12 ? "attention" : "ok");
+  if (id === "ciel") return estUnOrage(v) ? "danger" : "ok";
+  if (id === "sable") return v === "fort" ? "danger" : (v === "moyen" ? "attention" : "ok");
+  return "";
+}
+
+// ---------- Relevé automatique des autres cases (toutes les minutes) ----------
+const releves = {}; // { "bat-tel": [{ heure, texte, etat }, ...], ... }
+
+// Le texte affiché dans une case (valeur + unité), ex : "100 % en charge"
+function texteCase(id) {
+  const span = document.getElementById(id);
+  const unite = span.parentElement.querySelector(".mini-unite");
+  if (id === "eau") return span.textContent.trim() + " L bus";              // pas d'unité dans cette case (il y a le bouton)
+  if (id === "activite" && !capteurActif) return "capteur pas activé";
+  return (span.textContent.trim() + " " + (unite ? unite.textContent.trim() : "")).trim();
+}
+function etatCase(id) {
+  const c = document.getElementById(id).parentElement.classList;
+  if (c.contains("danger")) return "danger";
+  if (c.contains("attention")) return "attention";
+  if (c.contains("ok")) return "ok";
+  return "";
+}
+
+function releverCases() {
+  for (const id in INFOS_CASES) {
+    if (!releves[id]) releves[id] = [];
+    releves[id].push({ heure: heureMaintenant(), texte: texteCase(id), etat: etatCase(id) });
+    if (releves[id].length > 30) releves[id].shift(); // on garde les 30 derniers
+  }
+}
+setTimeout(releverCases, 4000);      // un premier relevé juste après le démarrage
+setInterval(releverCases, 60 * 1000); // puis toutes les minutes
+
+
+// ---------- Historique d'une case : une liste de lignes { quand, texte, etat } ----------
+function historiqueCase(id) {
+  const lignes = [];
+  let note = "";
+
+  // 1. Météo : vraies données horaires, passées et prévues
+  if ((COLONNES_METEO[id] || id === "sable" || id === "nuit") && derniereMeteo !== null) {
+    const h = derniereMeteo.hourly;
+    const i = h.time.indexOf(derniereMeteo.current.time.slice(0, 13) + ":00");
+    if (i !== -1) {
+      if (id === "nuit") {
+        // la température minimale de chaque jour (3 jours passés + prévisions)
+        note = "Température la plus basse de chaque jour (archives et prévisions).";
+        const jours = derniereMeteo.daily.time;
+        const aujourdhuiTexte = derniereMeteo.current.time.slice(0, 10);
+        for (const jour of jours) {
+          let min = Infinity;
+          for (let k = 0; k < h.time.length; k++) {
+            if (h.time[k].startsWith(jour) && h.temperature_2m[k] !== null) min = Math.min(min, h.temperature_2m[k]);
+          }
+          if (min === Infinity) continue;
+          const decalage = Math.round((new Date(jour) - new Date(aujourdhuiTexte)) / 86400000);
+          lignes.push({ quand: nomDuJour(jour, decalage), texte: Math.round(min) + " °C", etat: etatMeteo("nuit", min), passe: decalage < 0 });
+        }
+        return { lignes: lignes, note: note };
+      }
+      note = "Archives (heures passées) et prévisions (heures à venir), données Open-Meteo.";
+      const decalages = [-24, -12, -6, -3, 0, 3, 6, 12, 24];
+      for (const d of decalages) {
+        const k = i + d;
+        if (k < 0 || k >= h.time.length) continue;
+        let valeur, texte;
+        if (id === "sable") {
+          valeur = risqueSable(h.wind_speed_10m[k], h.wind_gusts_10m ? h.wind_gusts_10m[k] : null, h.relative_humidity_2m[k]);
+          texte = "risque " + valeur;
+        } else {
+          valeur = h[COLONNES_METEO[id]] ? h[COLONNES_METEO[id]][k] : null;
+          if (valeur === null || valeur === undefined) continue;
+          const unites = { temp: " °C", humidite: " %", vent: " km/h", rafales: " km/h", uv: "" };
+          texte = id === "ciel" ? texteMeteo(valeur) : Math.round(valeur) + unites[id];
+        }
+        const quand = d === 0 ? "Maintenant" : (d < 0 ? "Il y a " + (-d) + " h" : "Dans " + d + " h");
+        lignes.push({ quand: quand, texte: texte, etat: etatMeteo(id, valeur), passe: d < 0 });
+      }
+      return { lignes: lignes, note: note };
+    }
+  }
+
+  // 2. Cases qui ont déjà leur propre historique
+  if (id === "pouls") {
+    note = "Une mesure toutes les 30 secondes (la plus récente en haut).";
+    for (const m of historiquePouls.slice().reverse()) {
+      lignes.push({ quand: m.heure, texte: m.valeur + " bpm", etat: m.valeur > 130 ? "danger" : (m.valeur > 110 ? "attention" : "ok") });
+    }
+    return { lignes: lignes, note: note };
+  }
+  if (id === "eau") {
+    note = "Chaque fois que tu as noté de l'eau bue (le plus récent en haut).";
+    for (const m of historiqueEau.slice().reverse()) lignes.push({ quand: m.heure, texte: m.valeur + " L au total", etat: "ok" });
+    return { lignes: lignes, note: note };
+  }
+  if (id === "vigilance-sante") {
+    note = "Les derniers tests de réflexes (le plus récent en haut).";
+    for (const m of historique.slice(-10).reverse()) lignes.push({ quand: m.heure, texte: m.ms + " ms", etat: etatReaction(m.ms) });
+    return { lignes: lignes, note: note };
+  }
+  if (id === "activite") {
+    note = "Les changements détectés par le capteur de mouvement.";
+    for (const m of historiqueActivite.slice().reverse()) {
+      lignes.push({ quand: m.heure, texte: m.etat, etat: m.etat === "bouge" ? "ok" : (m.etat === "immobile" ? "attention" : "danger") });
+    }
+    return { lignes: lignes, note: note };
+  }
+  if (id === "ch2019") {
+    note = "Les serpents détectés autour du camp.";
+    for (const h of detectionsCH.slice().reverse()) lignes.push({ quand: h, texte: "serpent détecté", etat: "danger" });
+    return { lignes: lignes, note: note };
+  }
+
+  // 3. Les autres : le relevé fait toutes les minutes depuis l'ouverture de l'appli
+  note = "Relevé toutes les minutes depuis l'ouverture de l'appli (le plus récent en haut).";
+  for (const r of (releves[id] || []).slice().reverse()) lignes.push({ quand: r.heure, texte: r.texte, etat: r.etat });
+  return { lignes: lignes, note: note };
+}
+
+
+// ---------- Ouvrir / fermer la fiche ----------
+let caseOuverte = null;
+let boutonCase = null;
+
+function ouvrirCase(id) {
+  const info = INFOS_CASES[id];
+  if (!info) return;
+  caseOuverte = id;
+  boutonCase = document.activeElement;
+
+  const etat = etatCase(id);
+  const textesEtat = { ok: "Situation normale", attention: "À surveiller", danger: "Danger", "": "Pas encore de mesure" };
+
+  document.getElementById("case-titre").textContent = info.titre;
+  document.getElementById("case-actuel").textContent = texteCase(id) || "--";
+  document.getElementById("case-source").textContent = "Source : " + info.source;
+
+  const ligneEtat = document.getElementById("case-etat");
+  ligneEtat.className = "jour " + etat;
+  ligneEtat.innerHTML = '<span class="pastille ' + etat + '"></span><span class="j-label">' + textesEtat[etat] + "</span>";
+
+  document.getElementById("case-definition").textContent = info.definition;
+
+  // seulement la description de la situation ACTUELLE (pas tous les cas possibles)
+  document.getElementById("case-maintenant").textContent =
+    etat === "" ? "Pas encore de mesure pour cette case." : info.maintenant[etat];
+  document.getElementById("case-conseil").textContent =
+    etat === "" ? "Attends la première mesure." : info.conseils[etat];
+
+  // les risques ne s'affichent que s'il y a quelque chose à surveiller
+  const blocRisques = document.getElementById("bloc-risques");
+  const ulRisques = document.getElementById("case-risques");
+  ulRisques.innerHTML = "";
+  if (etat === "attention" || etat === "danger") {
+    blocRisques.classList.remove("cache");
+    for (const r of info.risques) {
+      const li = document.createElement("li");
+      li.textContent = r;
+      ulRisques.appendChild(li);
+    }
+  } else {
+    blocRisques.classList.add("cache");
+  }
+
+  // historique
+  const hist = historiqueCase(id);
+  document.getElementById("case-historique-note").textContent = hist.note;
+  const ulHist = document.getElementById("case-historique");
+  if (hist.lignes.length === 0) {
+    ulHist.innerHTML = '<li class="separateur">Pas encore d\'historique.</li>';
+  } else {
+    let html = "";
+    for (const l of hist.lignes) {
+      html += '<li class="jour ' + l.etat + (l.passe ? " passe" : "") + '"><span class="j-quand">' + l.quand
+            + '</span><span class="j-valeur">' + l.texte + "</span></li>";
+    }
+    ulHist.innerHTML = html;
+  }
+
+  document.getElementById("fenetre-case").classList.remove("cache");
+  document.getElementById("fenetre-case").scrollTop = 0;
+  document.body.style.overflow = "hidden";
+  document.getElementById("case-fermer").focus();
+}
+
+function fermerCase() {
+  document.getElementById("fenetre-case").classList.add("cache");
+  document.body.style.overflow = "";
+  caseOuverte = null;
+  if (boutonCase) boutonCase.focus();
+}
+
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape" && !document.getElementById("fenetre-case").classList.contains("cache")) fermerCase();
+});
+
+// ---------- On rend chaque case du cockpit "cliquable" ----------
+for (const id in INFOS_CASES) {
+  const caseEl = document.getElementById(id).parentElement;
+  caseEl.classList.add("cliquable");
+  caseEl.setAttribute("role", "button");
+  caseEl.setAttribute("tabindex", "0");
+  caseEl.setAttribute("aria-label", "Fiche : " + INFOS_CASES[id].titre);
+
+  caseEl.addEventListener("click", function (e) {
+    if (e.target.closest("button")) return; // les petits boutons (+0,5 L, Activer) gardent leur rôle
+    ouvrirCase(id);
+  });
+  caseEl.addEventListener("keydown", function (e) {
+    if (e.target !== caseEl) return;
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      ouvrirCase(id);
+    }
+  });
 }

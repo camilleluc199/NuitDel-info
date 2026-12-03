@@ -30,6 +30,10 @@ encadré avec une pastille de verdict (vert / orange / rouge), un conseil en une
 4 cases colorées et des boutons. Les alertes s'affichent dans une notification arrondie
 qu'on ferme avec la croix ou en la faisant glisser.
 
+Chaque case du cockpit se touche (petit « i ») : une fiche explique la situation actuelle,
+quoi faire, les risques s'il y en a, et montre l'historique (archives et prévisions
+Open-Meteo pour la météo, mesures enregistrées pour le reste).
+
 ## ✅ Réel ou 🔘 simulé ?
 
 | Donnée | Source |

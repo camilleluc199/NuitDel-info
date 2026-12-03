@@ -607,6 +607,39 @@
     </div>
   </div>
 
+  <!-- ========================================================= -->
+  <!-- FENÊTRE "FICHE D'UNE CASE" (s'ouvre quand on touche une case du cockpit) -->
+  <!-- ========================================================= -->
+  <div id="fenetre-case" class="fenetre cache" role="dialog" aria-modal="true" aria-labelledby="case-titre">
+    <header class="fenetre-entete">
+      <button id="case-fermer" class="fenetre-fermer" onclick="fermerCase()" aria-label="Fermer la fiche">✕</button>
+      <h2 id="case-titre" class="fenetre-lieu">--</h2>
+      <p id="case-actuel" class="fenetre-actuel">--</p>
+      <p id="case-definition" class="petit"></p>
+      <p id="case-source" class="petit"></p>
+    </header>
+
+    <div class="fenetre-boite">
+      <ul class="fenetre-jours"><li id="case-etat" class="jour"></li></ul>
+
+      <h3 class="case-rubrique">La situation maintenant</h3>
+      <p id="case-maintenant" class="case-texte"></p>
+
+      <h3 class="case-rubrique">Que faire</h3>
+      <p id="case-conseil" class="case-texte"></p>
+
+      <!-- caché quand tout va bien -->
+      <div id="bloc-risques">
+        <h3 class="case-rubrique">Les risques</h3>
+        <ul id="case-risques" class="case-liste"></ul>
+      </div>
+
+      <h3 class="case-rubrique">Historique</h3>
+      <p id="case-historique-note" class="petit"></p>
+      <ul id="case-historique" class="fenetre-jours"></ul>
+    </div>
+  </div>
+
   <!-- ===== BARRE D'ONGLETS EN BAS ===== -->
   <nav>
     <!-- chaque onglet a sa forme géométrique -->
