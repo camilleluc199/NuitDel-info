@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <!-- Cette ligne rend la page adaptée au téléphone -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cockpit Explorateur</title>
+
+  <!-- Leaflet = bibliothèque pour la carte -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ===== BANDEAU D'ALERTE (caché tant qu'il n'y a pas d'alerte) ===== -->
+  <div id="bandeau-alerte" class="cache"></div>
+
+  <!-- ========================================================= -->
+  <!-- ONGLET 1 : COCKPIT                                         -->
+  <!-- ========================================================= -->
+  <section id="cockpit" class="onglet">
+    <h1>🧭 Cockpit</h1>
+
+    <!-- ===== PRÉSENTATION MÉTÉO : "Le temps est-il bon ?" ===== -->
+    <header class="meteo-entete">
+      <h2 class="meteo-grand-titre">
+        <span id="verdict-meteo">⏳</span> Le temps est-il bon ?
+        <span class="reel">RÉEL</span>
+      </h2>
+      <p class="meteo-lieu">
+        Lieu : <span id="lieu-meteo" class="bulle-lieu">--</span>
+        <button onclick="changerLieuMeteo()">🔄 Changer le lieu</button>
+      </p>
+      <p class="petit" id="maj-meteo"></p>
+    </header>
+
+    <!-- Un grand cadre : 4 petites cases sur une ligne + 1 bouton en dessous -->
+    <div class="meteo-cadre" data-verdict="verdict-meteo">
+      <div class="meteo-ligne">
+
+        <div class="meteo-mini">
+          <span class="mini-titre">Ciel</span>
+          <span id="ciel" class="mini-valeur">--</span>
+          <span id="ciel-texte" class="mini-unite"></span>
+        </div>
+
+        <div class="meteo-mini">
+          <span class="mini-titre">Temp.</span>
+          <span id="temp" class="mini-valeur">--</span>
+          <span class="mini-unite">°C</span>
+        </div>
+
+        <div class="meteo-mini">
+          <span class="mini-titre">Humidité</span>
+          <span id="humidite" class="mini-valeur">--</span>
+          <span class="mini-unite">%</span>
+        </div>
+
+        <div class="meteo-mini">
+          <span class="mini-titre">Vent</span>
+          <span id="vent" class="mini-valeur">--</span>
+          <span class="mini-unite">km/h</span>
+        </div>
+
+      </div>
+      <button class="meteo-bouton" onclick="ouvrirFenetre('temp')">Archives et prévisions</button>
+    </div>
+
+    <!-- ===== ESPACE SANTÉ : "Suis-je en forme ?" (même présentation que la météo) ===== -->
+    <header class="meteo-entete">
+      <h2 class="meteo-grand-titre">
+        <span id="verdict-sante">⏳</span> Suis-je en forme ?
+      </h2>
+      <p class="meteo-lieu">
+        <span class="simule">SIMULÉ</span> pouls (montre connectée)
+        <span class="reel">RÉEL</span> eau, vigilance, activité
+      </p>
+      <p class="petit" id="conseil-sante"></p>
+    </header>
+
+    <div class="meteo-cadre" data-verdict="verdict-sante">
+      <div class="meteo-ligne">
+
+        <div class="meteo-mini">
+          <span class="mini-titre">Pouls</span>
+          <span id="pouls" class="mini-valeur">--</span>
+          <span class="mini-unite">bpm</span>
+        </div>
+
+        <div class="meteo-mini">
+          <span class="mini-titre">Eau bue</span>
+          <span id="eau" class="mini-valeur">0</span>
+          <button class="mini-bouton" onclick="boire()" aria-label="J'ai bu 0,5 litre">+0,5 L</button>
+        </div>
+
+        <div class="meteo-mini">
+          <span class="mini-titre">Vigilance</span>
+          <span id="vigilance-sante" class="mini-valeur">--</span>
+          <span class="mini-unite">ms</span>
+        </div>
+
+        <div class="meteo-mini">
+          <span class="mini-titre">Activité</span>
+          <span id="activite" class="mini-valeur">--</span>
+          <span id="activite-texte" class="mini-unite">
+            <button class="mini-bouton" onclick="activerMouvement()">Activer</button>
+          </span>
+        </div>
+
+      </div>
+      <button class="meteo-bouton" onclick="ouvrirFenetreSante('pouls')">Historique santé</button>
+    </div>
+
+    <!-- ===== MATÉRIEL : téléphone + robots (même présentation que la météo) ===== -->
+    <header class="meteo-entete">
+      <h2 class="meteo-grand-titre">
+        <span id="verdict-materiel">⏳</span> Mon matériel est-il prêt ?
+      </h2>
+      <p class="meteo-lieu">
+        <span class="reel">RÉEL</span> téléphone
+        <span class="simule">SIMULÉ</span> robots QrX16 et CH2019
+      </p>
+      <p class="petit" id="conseil-materiel"></p>
+    </header>
+
+    <div class="meteo-cadre" data-verdict="verdict-materiel">
+      <div class="meteo-ligne">
+
+        <div class="meteo-mini">
+          <span class="mini-titre">📱 Batterie</span>
+          <span id="bat-tel" class="mini-valeur">--</span>
+          <span id="bat-tel-texte" class="mini-unite">%</span>
+        </div>
+
+        <div class="meteo-mini">
+          <span class="mini-titre">📱 Réseau</span>
+          <span id="reseau" class="mini-valeur">--</span>
+          <span id="reseau-texte" class="mini-unite"></span>
+        </div>
+
+        <div class="meteo-mini">
+          <span class="mini-titre">🚙 QrX16</span>
+          <span id="bat-qrx" class="mini-valeur">--</span>
+          <span id="qrx-texte" class="mini-unite">%</span>
+        </div>
+
+        <div class="meteo-mini">
+          <span class="mini-titre">🐍 CH2019</span>
+          <span id="ch2019" class="mini-valeur">--</span>
+          <span id="ch2019-texte" class="mini-unite">RAS</span>
+        </div>
+
+      </div>
+      <button class="meteo-bouton" onclick="ouvrirFenetreMateriel('telephone')">Détails et commandes</button>
+    </div>
+
+    <!-- ===== POSITION ET GPS : "Où suis-je ?" (même présentation que la météo) ===== -->
+    <header class="meteo-entete">
+      <h2 class="meteo-grand-titre">
+        <span id="verdict-position">⏳</span> Où suis-je ?
+        <span class="reel">RÉEL</span>
+      </h2>
+      <p class="meteo-lieu">📍 <span id="position" class="bulle-lieu">recherche du GPS...</span></p>
+      <p class="petit" id="conseil-position"></p>
+    </header>
+
+    <div class="meteo-cadre" data-verdict="verdict-position">
+      <div class="meteo-ligne">
+
+        <div class="meteo-mini">
+          <span class="mini-titre">📡 GPS</span>
+          <span id="gps-precision" class="mini-valeur">--</span>
+          <span id="gps-texte" class="mini-unite">m</span>
+        </div>
+
+        <div class="meteo-mini">
+          <span class="mini-titre">🏕️ Camp</span>
+          <span id="dist-camp" class="mini-valeur">--</span>
+          <span class="mini-unite">km</span>
+        </div>
+
+        <div class="meteo-mini">
+          <span class="mini-titre">🚁 Héli</span>
+          <span id="helisurface" class="mini-valeur">--</span>
+          <span id="heli-texte" class="mini-unite">km</span>
+        </div>
+
+        <div class="meteo-mini">
+          <span class="mini-titre">🚶 Vitesse</span>
+          <span id="vitesse" class="mini-valeur">--</span>
+          <span class="mini-unite">km/h</span>
+        </div>
+
+      </div>
+      <button class="meteo-bouton" onclick="ouvrirFenetrePosition('carte')">Carte et itinéraire</button>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- ONGLET 2 : TÂCHES DU JOUR                                  -->
+  <!-- ========================================================= -->
+  <section id="taches" class="onglet cache">
+    <h1>✅ Tâches du jour</h1>
+    <div class="carte"><span id="compteur-taches">--</span></div>
+    <!-- La liste est remplie par app.js -->
+    <ul id="liste-taches"></ul>
+    <button onclick="remettreAZero()">Remettre à zéro</button>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- ONGLET 3 : PRÉPARER UNE SORTIE                             -->
+  <!-- ========================================================= -->
+  <section id="sortie" class="onglet cache">
+    <h1>🎒 Préparer une sortie</h1>
+
+    <label>Durée (jours) :
+      <input type="number" id="duree" value="1" min="1" max="10">
+    </label>
+    <label>Difficulté :
+      <select id="difficulte">
+        <option value="1">Facile</option>
+        <option value="2">Moyenne</option>
+        <option value="3">Difficile</option>
+      </select>
+    </label>
+    <button onclick="preparerSortie()">Calculer le paquetage</button>
+
+    <p id="conseil-meteo"></p>
+    <ul id="liste-sortie"></ul>
+
+    <button id="bouton-pret" class="cache" disabled onclick="departValide()">✅ Tout est prêt : départ !</button>
+    <p id="message-depart"></p>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- ONGLET 4 : TEST DE VIGILANCE                               -->
+  <!-- ========================================================= -->
+  <section id="vigilance" class="onglet cache">
+    <h1>🧠 Test de vigilance</h1>
+    <p>Appuie sur "Commencer", puis touche le rond dès qu'il devient VERT.</p>
+    <button onclick="lancerTest()">Commencer</button>
+    <div id="rond"></div>
+    <p id="resultat-test"></p>
+
+    <label>
+      <input type="checkbox" id="test-auto" onchange="changerTestAuto()">
+      Test automatique toutes les <span id="minutes-test"></span> min
+    </label>
+
+    <h2>Historique</h2>
+    <div class="carte"><span id="moyenne">Pas encore de test.</span></div>
+    <ul id="historique"></ul>
+    <button onclick="effacerHistorique()">Effacer l'historique</button>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- ONGLET 5 : QG (Star Command)                               -->
+  <!-- ========================================================= -->
+  <section id="qg" class="onglet cache">
+    <h1>📡 QG – Star Command</h1>
+
+    <h2>Boutons de démo (pour le jury)</h2>
+    <button onclick="simulerOrage()">⛈️ Simuler un orage</button>
+    <button onclick="simulerChaleur()">🔥 Simuler 52°C</button>
+    <button onclick="simulerSerpent()">🐍 Simuler un serpent</button>
+
+    <h2>Ce que le QG reçoit de l'explorateur :</h2>
+    <ul id="journal-qg"></ul>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- FENÊTRE "ARCHIVES ET PRÉVISIONS" (s'ouvre par-dessus tout) -->
+  <!-- ========================================================= -->
+  <div id="fenetre-meteo" class="fenetre cache" role="dialog" aria-modal="true" aria-labelledby="fenetre-lieu">
+    <header class="fenetre-entete">
+      <button id="fenetre-fermer" class="fenetre-fermer" onclick="fermerFenetre()" aria-label="Fermer la fenêtre">✕</button>
+      <h2 id="fenetre-lieu" class="fenetre-lieu">--</h2>
+      <p id="fenetre-actuel" class="fenetre-actuel">--</p>
+    </header>
+
+    <div class="fenetre-boite">
+      <p class="fenetre-soustitre">🕘 ARCHIVES ET PRÉVISIONS JOUR PAR JOUR</p>
+
+      <!-- Onglets pour changer de donnée -->
+      <div class="fenetre-onglets">
+        <button data-type="ciel" onclick="choisirDonnee('ciel')" aria-label="Ciel">☁️</button>
+        <button data-type="temp" onclick="choisirDonnee('temp')" aria-label="Température">🌡️</button>
+        <button data-type="humidite" onclick="choisirDonnee('humidite')" aria-label="Humidité">💧</button>
+        <button data-type="vent" onclick="choisirDonnee('vent')" aria-label="Vent">🌬️</button>
+      </div>
+      <p id="fenetre-donnee" class="fenetre-donnee">--</p>
+
+      <!-- La liste des jours est remplie par app.js -->
+      <ul id="fenetre-jours" class="fenetre-jours"></ul>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- FENÊTRE "HISTORIQUE SANTÉ" (même style que la fenêtre météo) -->
+  <!-- ========================================================= -->
+  <div id="fenetre-sante" class="fenetre cache" role="dialog" aria-modal="true" aria-labelledby="sante-titre">
+    <header class="fenetre-entete">
+      <button id="sante-fermer" class="fenetre-fermer" onclick="fermerFenetreSante()" aria-label="Fermer la fenêtre">✕</button>
+      <h2 id="sante-titre" class="fenetre-lieu">Historique santé</h2>
+      <p id="sante-actuel" class="fenetre-actuel">--</p>
+    </header>
+
+    <div class="fenetre-boite">
+      <p class="fenetre-soustitre">🕘 DERNIÈRES MESURES</p>
+      <div class="fenetre-onglets onglets-sante">
+        <button data-type="pouls" onclick="choisirSante('pouls')" aria-label="Pouls">❤️</button>
+        <button data-type="eau" onclick="choisirSante('eau')" aria-label="Eau bue">💧</button>
+        <button data-type="vigilance" onclick="choisirSante('vigilance')" aria-label="Vigilance">🧠</button>
+        <button data-type="activite" onclick="choisirSante('activite')" aria-label="Activité">🏃</button>
+      </div>
+      <p id="sante-donnee" class="fenetre-donnee">--</p>
+      <ul id="sante-liste" class="fenetre-jours"></ul>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- FENÊTRE "DÉTAILS ET COMMANDES" DU MATÉRIEL                  -->
+  <!-- ========================================================= -->
+  <div id="fenetre-materiel" class="fenetre cache" role="dialog" aria-modal="true" aria-labelledby="materiel-titre">
+    <header class="fenetre-entete">
+      <button id="materiel-fermer" class="fenetre-fermer" onclick="fermerFenetreMateriel()" aria-label="Fermer la fenêtre">✕</button>
+      <h2 id="materiel-titre" class="fenetre-lieu">Mon matériel</h2>
+      <p id="materiel-actuel" class="fenetre-actuel">--</p>
+    </header>
+
+    <div class="fenetre-boite">
+      <p class="fenetre-soustitre">🔧 DÉTAILS ET COMMANDES</p>
+      <div class="fenetre-onglets trois">
+        <button data-type="telephone" onclick="choisirMateriel('telephone')" aria-label="Téléphone">📱</button>
+        <button data-type="qrx" onclick="choisirMateriel('qrx')" aria-label="Robot QrX16">🚙</button>
+        <button data-type="ch2019" onclick="choisirMateriel('ch2019')" aria-label="Robot CH2019">🐍</button>
+      </div>
+      <p id="materiel-donnee" class="fenetre-donnee">--</p>
+      <ul id="materiel-liste" class="fenetre-jours"></ul>
+      <div id="materiel-actions" class="materiel-actions"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- FENÊTRE "CARTE ET ITINÉRAIRE"                               -->
+  <!-- ========================================================= -->
+  <div id="fenetre-position" class="fenetre cache" role="dialog" aria-modal="true" aria-labelledby="position-titre">
+    <header class="fenetre-entete">
+      <button id="position-fermer" class="fenetre-fermer" onclick="fermerFenetrePosition()" aria-label="Fermer la fenêtre">✕</button>
+      <h2 id="position-titre" class="fenetre-lieu">Où suis-je ?</h2>
+      <p id="position-actuel" class="fenetre-actuel">--</p>
+    </header>
+
+    <div class="fenetre-boite">
+      <p class="fenetre-soustitre">🗺️ CARTE ET ITINÉRAIRE</p>
+      <div class="fenetre-onglets trois">
+        <button data-type="carte" onclick="choisirPosition('carte')" aria-label="Carte">🗺️</button>
+        <button data-type="details" onclick="choisirPosition('details')" aria-label="Détails GPS">📍</button>
+        <button data-type="itineraire" onclick="choisirPosition('itineraire')" aria-label="Itinéraire">🧭</button>
+      </div>
+      <p id="position-donnee" class="fenetre-donnee">--</p>
+
+      <!-- La carte (créée par app.js) -->
+      <div id="zone-carte">
+        <div id="carte-gps"></div>
+        <p class="petit">📍 Moi — ⛺ camp — 🚁 hélisurfaces — ligne rouge en pointillés = itinéraire prévu.</p>
+      </div>
+      <ul id="position-liste" class="fenetre-jours"></ul>
+    </div>
+  </div>
+
+  <!-- ===== BARRE D'ONGLETS EN BAS ===== -->
+  <nav>
+    <button onclick="afficherOnglet('cockpit')">🧭<br>Cockpit</button>
+    <button onclick="afficherOnglet('taches')">✅<br>Tâches</button>
+    <button onclick="afficherOnglet('sortie')">🎒<br>Sortie</button>
+    <button onclick="afficherOnglet('vigilance')">🧠<br>Vigilance</button>
+    <button onclick="afficherOnglet('qg')">📡<br>QG</button>
+  </nav>
+
+  <script src="app.js"></script>
+</body>
+</html>

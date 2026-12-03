@@ -1,0 +1,300 @@
+/* ===== Style volontairement simple : à embellir ! ===== */
+
+body {
+  margin: 0;
+  padding: 10px 10px 90px 10px; /* place en bas pour la barre d'onglets */
+  font-family: Arial, sans-serif;
+  font-size: 20px;              /* gros texte = lisible quand on est fatigué */
+  background: #111;             /* fond sombre */
+  color: white;
+}
+
+h1 { font-size: 28px; }
+h2 { font-size: 22px; color: #aaa; margin-bottom: 5px; }
+
+/* Un bloc d'information */
+.carte {
+  background: #222;
+  border-left: 8px solid green; /* la couleur change selon l'état (voir app.js) */
+  padding: 10px;
+  margin: 6px 0;
+}
+
+/* Couleurs d'état : vert / orange / rouge */
+.ok        { border-left-color: green; }
+.attention { border-left-color: orange; }
+.danger    { border-left-color: red; }
+
+button {
+  font-size: 20px;
+  padding: 10px;
+  margin: 5px 0;
+}
+
+input, select {
+  font-size: 20px;
+  margin: 5px;
+}
+
+label { display: block; margin: 10px 0; }
+
+/* ===== Présentation météo "Le temps est-il bon ?" ===== */
+.meteo-entete {
+  border: 2px solid #888;
+  border-radius: 10px;
+  padding: 8px;
+  text-align: center;
+  margin-bottom: 10px;
+}
+.meteo-grand-titre { font-size: 26px; margin: 5px 0; color: white; }
+.meteo-lieu { margin: 5px 0; }
+.bulle-lieu {
+  background: #445;
+  border-radius: 20px;   /* forme de "nuage" arrondi comme sur le croquis */
+  padding: 3px 12px;
+}
+
+/* Grand cadre qui contient les 4 cases + le bouton */
+.meteo-cadre {
+  border: 2px solid #888;
+  border-radius: 14px;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+
+/* Les 4 petites cases côte à côte */
+.meteo-ligne {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.meteo-mini {
+  border: 3px solid gray;    /* devient vert / orange / rouge */
+  border-radius: 12px;
+  min-height: 100px;
+  padding: 6px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+}
+.meteo-mini.ok        { border-color: green; }
+.meteo-mini.attention { border-color: orange; }
+.meteo-mini.danger    { border-color: red; }
+
+.mini-titre  { font-size: 13px; color: #ccc; }
+.mini-valeur { font-size: 26px; font-weight: bold; }
+.mini-unite  { font-size: 13px; color: #ccc; }
+
+/* Petit bouton à l'intérieur d'une case (ex : "+0,5 L") */
+.mini-bouton {
+  margin: 0;
+  padding: 3px 6px;
+  font-size: 13px;
+  border: 1px solid #888;
+  border-radius: 8px;
+  background: #333;
+  color: white;
+}
+
+/* Le bouton "Archives et prévisions" sous les cases */
+.meteo-bouton {
+  display: block;
+  margin: 14px auto 4px auto;
+  width: 80%;
+  padding: 12px;
+  font-size: 20px;
+  border: 2px solid #888;
+  border-radius: 14px;
+  background: #333;
+  color: white;
+}
+
+/* ===== Fenêtre "Archives et prévisions" (même style que le cockpit) ===== */
+.fenetre {
+  position: fixed;
+  inset: 0;                 /* prend tout l'écran */
+  z-index: 2000;            /* par-dessus la barre d'onglets */
+  overflow-y: auto;
+  padding: 10px;
+  background: #111;         /* même fond que le cockpit */
+  color: white;
+}
+
+/* En-tête encadré, comme "Le temps est-il bon ?" */
+.fenetre-entete {
+  border: 2px solid #888;
+  border-radius: 10px;
+  padding: 8px;
+  text-align: center;
+  margin-bottom: 10px;
+  position: relative;
+}
+.fenetre-fermer {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  margin: 0;
+  padding: 6px 12px;
+  font-size: 18px;
+  border: 2px solid #888;
+  border-radius: 10px;
+  background: #333;
+  color: white;
+}
+.fenetre-lieu { font-size: 26px; margin: 5px 50px 0 50px; color: white; }
+.fenetre-actuel { font-size: 20px; margin: 5px 0; }
+
+/* Grand cadre, comme celui des 4 cases */
+.fenetre-boite {
+  border: 2px solid #888;
+  border-radius: 14px;
+  padding: 10px;
+}
+.fenetre-soustitre { font-size: 14px; color: #aaa; margin: 0 0 8px 0; }
+
+/* Onglets = mêmes boutons que "Archives et prévisions" */
+.fenetre-onglets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.fenetre-onglets button {
+  margin: 0;
+  font-size: 22px;
+  padding: 8px 0;
+  border: 2px solid #888;
+  border-radius: 12px;
+  background: #333;
+}
+.fenetre-onglets button.actif {
+  border-color: white;
+  background: #555;
+}
+.fenetre-onglets.trois { grid-template-columns: repeat(3, 1fr); }
+.fenetre-donnee { font-size: 18px; font-weight: bold; margin: 10px 0 4px 0; }
+
+/* Chaque jour = un bloc comme les ".carte" du cockpit */
+.fenetre-jours { list-style: none; margin: 0; padding: 0; }
+.jour {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #222;
+  border-left: 8px solid gray;   /* vert / orange / rouge selon l'état */
+  margin: 6px 0;
+  padding: 10px 8px;
+  font-size: 18px;
+  font-weight: bold;
+}
+.jour.ok        { border-left-color: green; }
+.jour.attention { border-left-color: orange; }
+.jour.danger    { border-left-color: red; }
+.jour.passe { opacity: 0.6; }     /* les jours passés (archives) sont plus pâles */
+.separateur {
+  font-size: 18px;
+  color: #aaa;
+  margin: 12px 0 2px 0;
+}
+.j-nom { width: 52px; }
+.j-icone { width: 40px; text-align: center; display: flex; flex-direction: column; }
+.j-pluie { font-size: 12px; color: lightblue; }
+.j-min { width: 48px; text-align: right; color: #aaa; }
+.j-max { width: 48px; text-align: right; }
+.j-barre {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: #444;
+  position: relative;      /* les morceaux dedans se placent par rapport à elle */
+}
+.j-barre-vide { flex: 1; }
+.j-label { flex: 1; }   /* le nom prend toute la place, la valeur est à droite */
+.materiel-actions .meteo-bouton { margin: 10px auto; }
+.j-valeur { min-width: 80px; text-align: right; }
+.j-rempli {
+  position: absolute;
+  top: 0;
+  height: 8px;
+  border-radius: 4px;
+}
+.j-point {                 /* petit point blanc = valeur actuelle */
+  position: absolute;
+  top: -3px;
+  width: 10px;
+  height: 10px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: white;
+  border: 2px solid #111;
+}
+
+/* Étiquettes "RÉEL" / "SIMULÉ" à côté des titres */
+.reel, .simule {
+  font-size: 12px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  vertical-align: middle;
+}
+.reel   { background: green; color: white; }
+.simule { background: gray;  color: white; }
+
+.petit { font-size: 16px; color: #aaa; }
+
+/* Sert à cacher un élément */
+.cache { display: none; }
+
+/* Carte GPS */
+#carte-gps {
+  height: 250px;
+  margin-top: 10px;
+}
+
+/* Barre d'onglets fixée en bas de l'écran */
+nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  background: #333;
+}
+nav button {
+  flex: 1;              /* chaque bouton prend la même largeur */
+  margin: 0;
+  font-size: 14px;
+  background: #333;
+  color: white;
+  border: 1px solid #555;
+}
+
+/* Bandeau rouge d'alerte en haut */
+#bandeau-alerte {
+  position: sticky;
+  top: 0;
+  background: red;
+  color: white;
+  font-weight: bold;
+  padding: 15px;
+  text-align: center;
+  z-index: 3000; /* au-dessus de la fenêtre météo */
+}
+
+/* Tâches cochées : barrées */
+.faite { color: #777; }
+.en-retard { color: red; font-weight: bold; }
+small { font-size: 15px; }
+
+/* Bouton grisé quand il n'est pas encore cliquable */
+button:disabled { opacity: 0.4; }
+#liste-taches li, #liste-sortie li { margin: 10px 0; }
+
+/* Le rond du test de vigilance */
+#rond {
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: gray;
+  margin: 20px auto;
+}
