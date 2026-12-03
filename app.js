@@ -16,6 +16,13 @@ function afficherOnglet(nom) {
   // ...puis on affiche celui demandé
   document.getElementById(nom).classList.remove("cache");
 
+  // on allume le bouton de l'onglet choisi dans la barre du bas
+  for (const b of document.querySelectorAll("nav button")) {
+    b.classList.toggle("actif", b.dataset.onglet === nom);
+  }
+  window.scrollTo(0, 0);
+  if (nom === "outils") majOutils();
+
   // petite astuce : la carte Leaflet doit être "réveillée" quand on revient dessus
   if (nom === "cockpit" && carte !== null) carte.invalidateSize();
 }
@@ -87,26 +94,96 @@ function alerte(message) {
   if (message === derniereAlerte) return; // évite de répéter la même alerte
   derniereAlerte = message;
 
-  const bandeau = document.getElementById("bandeau-alerte");
-  bandeau.textContent = "⚠️ " + message;
-  bandeau.classList.remove("cache");
+  const notif = document.getElementById("bandeau-alerte");
+  document.getElementById("notif-texte").textContent = message;
+  notif.style.transform = "";      // on la remet bien en place (si on l'avait fait glisser)
+  notif.style.opacity = "";
+  notif.classList.remove("cache");
 
   bip();                                                  // alerte sonore
   if (navigator.vibrate) navigator.vibrate([400, 200, 400]); // vibre (Android)
   envoyerAuQG("ALERTE : " + message);
 
-  // le bandeau disparaît après 6 secondes
-  setTimeout(function () {
-    bandeau.classList.add("cache");
-    derniereAlerte = "";
-  }, 6000);
+  // la notification disparaît toute seule après 8 secondes
+  clearTimeout(minuteurNotif);
+  minuteurNotif = setTimeout(fermerNotif, 8000);
 }
 
+// ---------- Fermer la notification (croix, glissement ou après 8 s) ----------
+let minuteurNotif = null;
+
+function fermerNotif() {
+  clearTimeout(minuteurNotif);
+  document.getElementById("bandeau-alerte").classList.add("cache");
+  derniereAlerte = "";
+}
+
+// Faire glisser la notification vers la gauche ou la droite pour la fermer
+// (pointerdown / pointermove / pointerup marchent au doigt ET à la souris)
+let departGlisse = null;
+const notifElement = document.getElementById("bandeau-alerte");
+
+notifElement.addEventListener("pointerdown", function (e) {
+  if (e.target.closest(".notif-fermer")) return; // un clic sur la croix n'est pas un glissement
+  departGlisse = e.clientX;
+  notifElement.style.transition = "none";
+  notifElement.setPointerCapture(e.pointerId);
+});
+
+notifElement.addEventListener("pointermove", function (e) {
+  if (departGlisse === null) return;
+  const dx = e.clientX - departGlisse;
+  notifElement.style.transform = "translateX(" + dx + "px)";
+  notifElement.style.opacity = 1 - Math.min(Math.abs(dx) / 250, 0.8); // devient transparente en glissant
+});
+
+notifElement.addEventListener("pointerup", function (e) {
+  if (departGlisse === null) return;
+  const dx = e.clientX - departGlisse;
+  departGlisse = null;
+  notifElement.style.transition = "transform 0.25s, opacity 0.25s";
+  if (Math.abs(dx) > 100) {
+    // assez loin : elle part sur le côté puis se ferme
+    notifElement.style.transform = "translateX(" + (dx > 0 ? 500 : -500) + "px)";
+    notifElement.style.opacity = 0;
+    setTimeout(fermerNotif, 250);
+  } else {
+    // pas assez loin : elle revient à sa place
+    notifElement.style.transform = "";
+    notifElement.style.opacity = "";
+  }
+});
+
 // Ajoute une ligne dans le journal du QG
+let nbMessagesQG = 0;
+let nbAlertesQG = 0;
+
 function envoyerAuQG(texte) {
+  const estUneAlerte = texte.startsWith("ALERTE");
+  nbMessagesQG++;
+  if (estUneAlerte) {
+    nbAlertesQG++;
+    document.getElementById("q-derniere").textContent = heureMaintenant();
+  }
+
+  // une ligne du journal : heure + message (rouge si c'est une alerte)
   const li = document.createElement("li");
-  li.textContent = heureMaintenant() + " — " + texte;
+  li.className = "jour " + (estUneAlerte ? "danger" : "ok");
+  const heure = document.createElement("span");
+  heure.className = "j-nom";
+  heure.textContent = heureMaintenant();
+  const message = document.createElement("span");
+  message.className = "j-label j-message";
+  message.textContent = estUneAlerte ? texte.replace("ALERTE : ", "") : texte;
+  li.append(heure, message);
   document.getElementById("journal-qg").prepend(li); // le plus récent en haut
+
+  // les petites cases du QG
+  document.getElementById("q-messages").textContent = nbMessagesQG;
+  colorer("q-messages", "ok");
+  document.getElementById("q-alertes").textContent = nbAlertesQG;
+  colorer("q-alertes", nbAlertesQG > 0 ? "attention" : "ok");
+  if (estUneAlerte) colorer("q-derniere", "attention");
 }
 
 
@@ -227,9 +304,9 @@ function majPosition() {
 
   // Conseil
   let conseil = "Tu es près du camp, tout va bien.";
-  if (dCamp > 10) conseil = "🏕️ Tu es à " + km(dCamp) + " km du camp : surveille ton eau pour le retour.";
-  if (dCamp > 30) conseil = "⚠️ Loin du camp (" + km(dCamp) + " km) : en cas de problème, " + h.heli.nom + " à " + km(h.distance) + " km.";
-  if (precision > 100) conseil = "📡 GPS imprécis (" + precision + " m) : position à prendre avec prudence.";
+  if (dCamp > 10) conseil = "Tu es à " + km(dCamp) + " km du camp : surveille ton eau pour le retour.";
+  if (dCamp > 30) conseil = "Loin du camp (" + km(dCamp) + " km) : en cas de problème, " + h.heli.nom + " à " + km(h.distance) + " km.";
+  if (precision > 100) conseil = "GPS imprécis (" + precision + " m) : position à prendre avec prudence.";
   document.getElementById("conseil-position").textContent = conseil;
 }
 
@@ -241,6 +318,7 @@ if (navigator.geolocation) {
       dernierGPS = pos.coords;
       heureGPS = heureMaintenant();
       majPosition();
+      majOutils(); // la flèche vers le camp suit la nouvelle position
 
       // on place (ou déplace) le point "Moi" sur la carte
       if (carte === null) return; // pas de carte
@@ -367,13 +445,30 @@ let orageDemain = false;
 // Traduit le "code météo" d'Open-Meteo en texte
 // (95, 96, 99 = orage)
 function texteMeteo(code) {
-  if (code === 0) return "Ciel dégagé ☀️";
-  if (code <= 3) return "Nuageux ⛅";
-  if (code <= 48) return "Brouillard 🌫️";
-  if (code <= 67) return "Pluie 🌧️";
-  if (code <= 77) return "Neige ❄️";
-  if (code <= 82) return "Averses 🌦️";
-  return "ORAGE ⛈️";
+  if (code === 0) return "Dégagé";
+  if (code <= 3) return "Nuageux";
+  if (code <= 48) return "Brouillard";
+  if (code <= 67) return "Pluie";
+  if (code <= 77) return "Neige";
+  if (code <= 82) return "Averses";
+  return "ORAGE";
+}
+
+// ---------- Formes géométriques (à la place des émojis) ----------
+// type : "cercle", "carre", "triangle", "losange", "anneau" ou "ovale"
+function forme(type, couleur) {
+  return '<span class="forme forme-' + type + '" style="--couleur:' + couleur + '"></span>';
+}
+
+// Forme + couleur pour le temps qu'il fait
+function formeMeteo(code) {
+  if (code === 0) return forme("cercle", "#f4c430");   // soleil : rond jaune
+  if (code <= 3) return forme("ovale", "#b0b0b0");     // nuages : ovale gris
+  if (code <= 48) return forme("carre", "#d0d0d0");    // brouillard : carré gris clair
+  if (code <= 67) return forme("losange", "#3a8ee6");  // pluie : losange bleu
+  if (code <= 77) return forme("anneau", "#ffffff");   // neige : anneau blanc
+  if (code <= 82) return forme("losange", "#7fc4ff");  // averses : losange bleu clair
+  return forme("triangle", "#ff3b30");                 // orage : triangle rouge
 }
 
 function estUnOrage(code) {
@@ -447,15 +542,16 @@ function chargerMeteo() {
     })
     .catch(function () {
       document.getElementById("maj-meteo").textContent = "⚠️ Pas de connexion : météo indisponible";
-      document.getElementById("verdict-meteo").textContent = "❓";
+      document.getElementById("verdict-meteo").className = "pastille"; // grise = inconnu
+      document.getElementById("verdict-meteo").setAttribute("aria-label", "inconnu");
     });
 }
 
 // Ces 2 fonctions sont séparées pour que les boutons de démo puissent les utiliser
 function afficherCiel(code) {
   // dans la petite case : l'icône en gros + le mot en petit (sans l'emoji)
-  document.getElementById("ciel").textContent = iconeMeteo(code);
-  document.getElementById("ciel-texte").textContent = texteMeteo(code).replace(/\s\S+$/, "");
+  document.getElementById("ciel").innerHTML = formeMeteo(code);
+  document.getElementById("ciel-texte").textContent = texteMeteo(code);
   if (estUnOrage(code)) {
     colorer("ciel", "danger");
     alerte("ORAGE IMMINENT : mets-toi à l'abri !");
@@ -480,11 +576,13 @@ function majVerdict(cadre) {
     if (c.classList.contains("danger")) pire = "danger";
     else if (c.classList.contains("attention") && pire !== "danger") pire = "attention";
   }
-  let texte = "✅";
-  if (pire === "danger") texte = "❌";
-  else if (pire === "attention") texte = "⚠️";
-  // le cadre dit quel verdict mettre à jour (data-verdict="verdict-meteo" ou "verdict-sante")
-  document.getElementById(cadre.dataset.verdict).textContent = texte;
+  // le verdict est une pastille ronde : verte, orange ou rouge
+  // (le texte "aria-label" est lu par les lecteurs d'écran, pour ceux qui ne voient pas la couleur)
+  const textes = { ok: "oui, tout va bien", attention: "attention", danger: "non, danger" };
+  // le cadre dit quelle pastille mettre à jour (data-verdict="verdict-meteo", "verdict-sante"...)
+  const pastille = document.getElementById(cadre.dataset.verdict);
+  pastille.className = "pastille " + pire;
+  pastille.setAttribute("aria-label", textes[pire]);
 }
 
 // ---------- Fenêtre "Archives et prévisions" (style appli météo) ----------
@@ -679,7 +777,7 @@ function afficherBatterie(bat) {
   batterieTelephone = Math.round(bat.level * 100);
   telephoneEnCharge = bat.charging;
   document.getElementById("bat-tel").textContent = batterieTelephone;
-  document.getElementById("bat-tel-texte").textContent = bat.charging ? "% 🔌 charge" : "%";
+  document.getElementById("bat-tel-texte").textContent = bat.charging ? "% en charge" : "%";
 
   if (batterieTelephone < 20) { colorer("bat-tel", "danger"); alerte("Batterie du téléphone faible !"); }
   else if (batterieTelephone < 50) colorer("bat-tel", "attention");
@@ -746,15 +844,15 @@ setInterval(function () {
   const icone = document.getElementById("activite");
   const texte = document.getElementById("activite-texte");
   if (secondes < 5) {
-    icone.textContent = "🚶";
+    icone.innerHTML = forme("triangle", "#2ecc40"); // triangle vert = ça bouge
     texte.textContent = "en mouvement";
     colorer("activite", "ok");
   } else if (secondes < SECONDES_AVANT_ALERTE) {
-    icone.textContent = "🧍";
+    icone.innerHTML = forme("carre", "orange");     // carré orange = immobile
     texte.textContent = "immobile " + secondes + " s";
     colorer("activite", "attention");
   } else {
-    icone.textContent = "⚠️";
+    icone.innerHTML = forme("carre", "red");        // carré rouge = immobile trop longtemps
     texte.textContent = "IMMOBILE " + secondes + " s";
     colorer("activite", "danger");
     alerte("Explorateur immobile depuis " + secondes + " s : malaise ?");
@@ -774,7 +872,7 @@ const TEXTES_QRX = {
   heli: "va à l'hélisurface",
   recharge: "en recharge",
 };
-const TEXTES_COURTS_QRX = { suivre: "suit", camp: "→ camp", heli: "→ héli", recharge: "🔌" };
+const TEXTES_COURTS_QRX = { suivre: "suit", camp: "→ camp", heli: "→ héli", recharge: "recharge" };
 
 function texteCourtQrx() {
   return TEXTES_COURTS_QRX[modeQrx];
@@ -812,7 +910,7 @@ function mettreAJourSimulation() {
   if (auHasard(1, 40) === 1) {
     simulerSerpent();
   } else {
-    document.getElementById("ch2019").textContent = "✅";
+    document.getElementById("ch2019").innerHTML = forme("cercle", "#2ecc40"); // rond vert = rien à signaler
     document.getElementById("ch2019-texte").textContent = "RAS";
     colorer("ch2019", "ok");
   }
@@ -857,29 +955,34 @@ function afficherTaches() {
   const heure = new Date().getHours();
   let nbFaites = 0;
   let nbRetard = 0;
+  let prochaine = null;     // prochaine heure limite d'une tâche pas faite
   let nouveauxRetards = []; // retards pas encore signalés
 
   for (const t of taches) {
     const li = document.createElement("li");
     const heureFaite = tachesFaites[t.nom]; // undefined si pas faite
-
-    let texte = '<input type="checkbox" ' + (heureFaite ? "checked" : "") + "> "
-              + t.nom + " <small>(avant " + t.avant + "h)</small>";
+    let etat = "";        // couleur du bord gauche
+    let info = "avant " + t.avant + "h";
 
     if (heureFaite) {
       nbFaites++;
-      li.classList.add("faite");
-      texte += " ✅ <small>faite à " + heureFaite + "</small>";
+      etat = "ok";
+      info = "faite à " + heureFaite;
     } else if (heure >= t.avant) {
       nbRetard++;
-      li.classList.add("en-retard");
-      texte += " ❗ EN RETARD";
+      etat = "danger";
+      info = "EN RETARD (avant " + t.avant + "h)";
       if (!retardsDejaSignales.includes(t.nom)) {
         retardsDejaSignales.push(t.nom);
         nouveauxRetards.push(t.nom);
       }
+    } else if (prochaine === null || t.avant < prochaine) {
+      prochaine = t.avant;
     }
-    li.innerHTML = texte;
+
+    li.className = "jour " + etat;
+    li.innerHTML = '<label class="j-label j-case"><input type="checkbox" ' + (heureFaite ? "checked" : "") + "> "
+      + "<span>" + t.nom + "<br><small>" + info + "</small></span></label>";
 
     // quand on clique sur la case
     li.querySelector("input").onchange = function () {
@@ -902,13 +1005,26 @@ function afficherTaches() {
     alerte("Tâche(s) en retard : " + nouveauxRetards.join(", "));
   }
 
-  // compteur en haut
-  let resume = nbFaites + " / " + taches.length + " tâches faites";
-  if (nbRetard > 0) resume += " — " + nbRetard + " en retard";
-  document.getElementById("compteur-taches").textContent = resume;
-  if (nbRetard > 0) colorer("compteur-taches", "danger");
-  else if (nbFaites < taches.length) colorer("compteur-taches", "attention");
-  else colorer("compteur-taches", "ok");
+  // --- les 4 petites cases ---
+  const restantes = taches.length - nbFaites;
+  document.getElementById("t-faites").textContent = nbFaites;
+  document.getElementById("t-total").textContent = "sur " + taches.length;
+  colorer("t-faites", restantes === 0 ? "ok" : "attention");
+
+  document.getElementById("t-restantes").textContent = restantes;
+  colorer("t-restantes", restantes === 0 ? "ok" : "attention");
+
+  document.getElementById("t-retard").textContent = nbRetard;
+  colorer("t-retard", nbRetard > 0 ? "danger" : "ok");
+
+  document.getElementById("t-prochaine").textContent = prochaine === null ? "--" : prochaine + "h";
+  colorer("t-prochaine", "ok");
+
+  // --- conseil ---
+  let conseil = "Toutes les tâches sont faites.";
+  if (restantes > 0) conseil = "Il reste " + restantes + " tâche(s) à faire aujourd'hui.";
+  if (nbRetard > 0) conseil = nbRetard + " tâche(s) en retard : commence par celles en rouge.";
+  document.getElementById("conseil-taches").textContent = conseil;
 }
 
 function remettreAZero() {
@@ -949,29 +1065,37 @@ function preparerSortie() {
 
   // --- Conseil météo ---
   const conseil = document.getElementById("conseil-meteo");
-  conseil.textContent = "";
-  if (orageDemain) conseil.textContent = "⛈️ Orage prévu demain : sortie déconseillée !";
+  conseil.textContent = "Coche le matériel au fur et à mesure.";
+  if (orageDemain) conseil.textContent = "Orage prévu demain : sortie déconseillée.";
   else if (tempMaxDemain !== null && tempMaxDemain > 45)
-    conseil.textContent = "🔥 Demain " + tempMaxDemain + "°C : reporte la sortie ou pars très tôt.";
-  conseil.style.color = "orange";
+    conseil.textContent = "Demain " + tempMaxDemain + " °C : reporte la sortie ou pars très tôt.";
 
   const ul = document.getElementById("liste-sortie");
   ul.innerHTML = "";
 
   // --- Matériel à cocher ---
   const materiel = [
-    "💧 " + litresEau + " L d'eau",
-    "🍫 " + rations + " rations de nourriture",
-    "🩹 Trousse de secours",
-    "🧴 Crème solaire + chapeau",
-    "🔌 Câbles de charge adaptés",
+    litresEau + " L d'eau",
+    rations + " rations de nourriture",
+    "Trousse de secours",
+    "Crème solaire + chapeau",
+    "Câbles de charge adaptés",
   ];
-  if (jours >= 2) materiel.push("☀️ Panneau solaire portable");
-  if (difficulte === 3) materiel.push("🚙 Emmener QrX16 (sortie difficile)");
+  if (jours >= 2) materiel.push("Panneau solaire portable");
+  if (difficulte === 3) materiel.push("Emmener QrX16 (sortie difficile)");
 
+  ul.innerHTML += '<li class="separateur">Matériel à emporter</li>';
   for (const m of materiel) {
-    ul.innerHTML += '<li><input type="checkbox" class="case-sortie" onchange="verifierPret()"> ' + m + "</li>";
+    ul.innerHTML += '<li class="jour"><label class="j-label j-case"><input type="checkbox" class="case-sortie" onchange="verifierPret()"> '
+      + "<span>" + m + "</span></label></li>";
   }
+  ul.innerHTML += '<li class="separateur">Batteries pour ' + jours + ' jour(s)</li>';
+
+  // les petites cases eau et repas
+  document.getElementById("s-eau").textContent = litresEau;
+  colorer("s-eau", "ok");
+  document.getElementById("s-rations").textContent = rations;
+  colorer("s-rations", "ok");
 
   // --- Batteries : est-ce que ça tiendra toute la sortie ? ---
   if (batterieTelephone !== null) appareils["Téléphone (réel)"].charge = batterieTelephone;
@@ -982,20 +1106,28 @@ function preparerSortie() {
     // % nécessaire = jours / autonomie × 100
     const besoin = Math.round(jours / a.autonomie * 100);
 
+    let texte, etat;
     if (besoin > 100) {
       appareilsOK = false;
-      ul.innerHTML += '<li style="color:red">🔋 ' + nom + " : même chargé à 100 %, il ne tiendra pas "
-                    + jours + " jours → prends une batterie externe !</li>";
+      etat = "danger";
+      texte = "ne tiendra pas : batterie externe";
     } else if (a.charge < besoin) {
       appareilsOK = false;
-      ul.innerHTML += '<li style="color:red">🔋 ' + nom + " : " + a.charge + " %, il faut " + besoin
-                    + " % pour " + jours + " jour(s) → À CHARGER !</li>";
+      etat = "danger";
+      texte = a.charge + " %, il faut " + besoin + " % : À CHARGER";
     } else {
-      ul.innerHTML += '<li style="color:lightgreen">🔋 ' + nom + " : " + a.charge + " % (besoin " + besoin + " %) OK</li>";
+      etat = "ok";
+      texte = a.charge + " % (besoin " + besoin + " %)";
     }
+    ul.innerHTML += '<li class="jour ' + etat + '"><span class="j-label">' + nom + '</span><span class="j-valeur j-petit">' + texte + "</span></li>";
   }
 
-  document.getElementById("bouton-pret").classList.remove("cache");
+  // la petite case batteries : rond vert si tout tient, triangle rouge sinon
+  document.getElementById("s-batteries").innerHTML = appareilsOK ? forme("cercle", "#2ecc40") : forme("triangle", "red");
+  document.getElementById("s-batteries-texte").textContent = appareilsOK ? "OK" : "à charger";
+  colorer("s-batteries", appareilsOK ? "ok" : "danger");
+
+  document.getElementById("bloc-paquetage").classList.remove("cache");
   document.getElementById("message-depart").textContent = "";
   verifierPret();
   envoyerAuQG("Préparation de sortie : " + jours + " jour(s), difficulté " + difficulte);
@@ -1005,9 +1137,15 @@ function preparerSortie() {
 function verifierPret() {
   const cases = document.querySelectorAll(".case-sortie");
   let toutCoche = true;
+  let nbCoches = 0;
   for (const c of cases) {
-    if (!c.checked) toutCoche = false;
+    if (c.checked) nbCoches++;
+    else toutCoche = false;
+    // la ligne devient verte quand elle est cochée
+    c.closest("li").className = "jour" + (c.checked ? " ok" : "");
   }
+  document.getElementById("s-materiel").textContent = nbCoches + "/" + cases.length;
+  colorer("s-materiel", toutCoche ? "ok" : "attention");
   const bouton = document.getElementById("bouton-pret");
   bouton.disabled = !(toutCoche && appareilsOK);
 
@@ -1019,7 +1157,7 @@ function verifierPret() {
 
 function departValide() {
   const jours = document.getElementById("duree").value;
-  document.getElementById("message-depart").textContent = "🚀 Départ validé à " + heureMaintenant() + ". Bonne sortie !";
+  document.getElementById("message-depart").textContent = "Départ validé à " + heureMaintenant() + ". Bonne sortie !";
   envoyerAuQG("DÉPART VALIDÉ : sortie de " + jours + " jour(s), paquetage complet");
 }
 
@@ -1062,8 +1200,10 @@ function lancerTest() {
       if (!testEnCours) return;
       testEnCours = false;
       rond.style.background = "red";
-      document.getElementById("resultat-test").textContent = "❌ Pas de réponse !";
-      document.getElementById("vigilance-sante").textContent = "❌";
+      document.getElementById("resultat-test").textContent = "Pas de réponse !";
+      document.getElementById("v-dernier").textContent = "!";
+      colorer("v-dernier", "danger");
+      document.getElementById("vigilance-sante").textContent = "!";
       colorer("vigilance-sante", "danger");
       alerte("Pas de réponse au test de vigilance : explorateur inconscient ?");
     }, SECONDES_POUR_REPONDRE * 1000);
@@ -1080,9 +1220,9 @@ rond.onclick = function () {
   const moyenneAvant = calculerMoyenne(); // moyenne AVANT ce test
 
   let verdict;
-  if (tempsMs < 400) verdict = "Très bonne vigilance ✅";
-  else if (tempsMs < 700) verdict = "Vigilance moyenne ⚠️";
-  else verdict = "Vigilance faible ❌ Repose-toi !";
+  if (tempsMs < 400) verdict = "Très bonne vigilance";
+  else if (tempsMs < 700) verdict = "Vigilance moyenne";
+  else verdict = "Vigilance faible : repose-toi !";
 
   // Comparaison avec ses propres résultats d'avant (au moins 3 tests)
   if (moyenneAvant !== null && historique.length >= 3 && tempsMs > moyenneAvant * 1.5) {
@@ -1110,22 +1250,46 @@ function calculerMoyenne() {
   return Math.round(total / historique.length);
 }
 
+// État d'un temps de réaction : vert < 400 ms, orange < 700 ms, rouge au-delà
+function etatReaction(ms) {
+  if (ms >= 700) return "danger";
+  if (ms >= 400) return "attention";
+  return "ok";
+}
+
 function afficherHistorique() {
   const moyenne = calculerMoyenne();
-  if (moyenne === null) {
-    document.getElementById("moyenne").textContent = "Pas encore de test.";
+
+  // --- les petites cases ---
+  document.getElementById("v-nombre").textContent = historique.length;
+  colorer("v-nombre", "ok");
+  if (historique.length === 0) {
+    document.getElementById("v-dernier").textContent = "--";
+    document.getElementById("v-moyenne").textContent = "--";
   } else {
-    document.getElementById("moyenne").textContent =
-      "Moyenne : " + moyenne + " ms sur " + historique.length + " test(s)";
+    const dernier = historique[historique.length - 1].ms;
+    document.getElementById("v-dernier").textContent = dernier;
+    colorer("v-dernier", etatReaction(dernier));
+    document.getElementById("v-moyenne").textContent = moyenne;
+    colorer("v-moyenne", etatReaction(moyenne));
   }
 
-  // les 5 derniers tests, le plus récent en haut
+  // --- la liste : les 10 derniers tests, le plus récent en haut, avec une barre ---
   const ul = document.getElementById("historique");
-  ul.innerHTML = "";
-  const derniers = historique.slice(-5).reverse();
-  for (const h of derniers) {
-    ul.innerHTML += "<li>" + h.heure + " : " + h.ms + " ms</li>";
+  if (historique.length === 0) {
+    ul.innerHTML = '<li class="separateur">Pas encore de test.</li>';
+    return;
   }
+  const couleurs = { ok: "#2ecc40", attention: "orange", danger: "red" };
+  let html = "";
+  for (const h of historique.slice(-10).reverse()) {
+    const etat = etatReaction(h.ms);
+    const largeur = Math.min(100, h.ms / 1000 * 100);
+    html += '<li class="jour ' + etat + '"><span class="j-nom">' + h.heure + "</span>"
+      + '<span class="j-barre"><span class="j-rempli" style="left:0;width:' + largeur + "%;background:" + couleurs[etat] + '"></span></span>'
+      + '<span class="j-valeur">' + h.ms + " ms</span></li>";
+  }
+  ul.innerHTML = html;
 }
 
 function effacerHistorique() {
@@ -1137,11 +1301,12 @@ function effacerHistorique() {
 // Case "Test automatique"
 function changerTestAuto() {
   const coche = document.getElementById("test-auto").checked;
+  majCaseAuto(coche);
   if (coche) {
     minuteurTestAuto = setInterval(function () {
       afficherOnglet("vigilance");
       bip();
-      document.getElementById("resultat-test").textContent = "🔔 Test automatique !";
+      document.getElementById("resultat-test").textContent = "Test automatique !";
       lancerTest();
     }, MINUTES_ENTRE_TESTS * 60 * 1000);
     envoyerAuQG("Tests de vigilance automatiques activés");
@@ -1151,7 +1316,23 @@ function changerTestAuto() {
   }
 }
 
+// La petite case "Auto" : rond vert = activé, anneau gris = arrêté
+function majCaseAuto(actif) {
+  document.getElementById("v-auto").innerHTML = actif ? forme("cercle", "#2ecc40") : forme("anneau", "#aaa");
+  document.getElementById("v-auto-texte").textContent = actif ? "activé" : "arrêté";
+  colorer("v-auto", "ok");
+}
+
+// Le rond marche aussi au clavier : Entrée ou Espace
+rond.addEventListener("keydown", function (e) {
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    rond.onclick();
+  }
+});
+
 afficherHistorique();
+majCaseAuto(false);
 
 
 // -------------------------------------------------------------
@@ -1168,7 +1349,7 @@ function simulerChaleur() {
 }
 
 function simulerSerpent() {
-  document.getElementById("ch2019").textContent = "🐍";
+  document.getElementById("ch2019").innerHTML = forme("triangle", "red"); // triangle rouge = danger
   document.getElementById("ch2019-texte").textContent = "SERPENT !";
   colorer("ch2019", "danger");
   detectionsCH.push(heureMaintenant());
@@ -1239,10 +1420,10 @@ function noterActivite(secondes) {
 function majConseilSante() {
   let conseil = "Tout va bien, continue comme ça.";
   const manque = eauAttendue() - eauBue;
-  if (manque >= 1) conseil = "💧 Pense à boire : il te manque environ " + manque + " L.";
-  if (pouls > 110) conseil = "❤️ Pouls élevé : fais une pause à l'ombre.";
+  if (manque >= 1) conseil = "Pense à boire : il te manque environ " + manque + " L.";
+  if (pouls > 110) conseil = "Pouls élevé : fais une pause à l'ombre.";
   if (historique.length > 0 && historique[historique.length - 1].ms >= 700)
-    conseil = "🧠 Vigilance faible : repose-toi avant toute sortie.";
+    conseil = "Vigilance faible : repose-toi avant toute sortie.";
   document.getElementById("conseil-sante").textContent = conseil;
 }
 
@@ -1364,13 +1545,19 @@ function afficherFenetreSante() {
 // ---------- Réseau (réel) : le navigateur sait si on est connecté ----------
 function majReseau() {
   if (navigator.onLine) {
-    document.getElementById("reseau").textContent = "📶";
+    document.getElementById("reseau").innerHTML = forme("cercle", "#2ecc40"); // rond plein vert = connecté
     document.getElementById("reseau-texte").textContent = "en ligne";
     colorer("reseau", "ok");
+    document.getElementById("q-liaison").innerHTML = forme("cercle", "#2ecc40");
+    document.getElementById("q-liaison-texte").textContent = "en ligne";
+    colorer("q-liaison", "ok");
   } else {
-    document.getElementById("reseau").textContent = "🚫";
+    document.getElementById("reseau").innerHTML = forme("anneau", "#aaa");    // anneau vide gris = pas de réseau
     document.getElementById("reseau-texte").textContent = "hors ligne";
     colorer("reseau", "attention");
+    document.getElementById("q-liaison").innerHTML = forme("anneau", "#aaa");
+    document.getElementById("q-liaison-texte").textContent = "coupée";
+    colorer("q-liaison", "attention");
   }
   majConseilMateriel();
 }
@@ -1381,12 +1568,12 @@ window.addEventListener("offline", function () { majReseau(); alerte("Plus de r�
 // Une phrase de conseil sous le titre
 function majConseilMateriel() {
   let conseil = "Tout est prêt.";
-  if (!navigator.onLine) conseil = "🚫 Hors ligne : pas de météo à jour ni de contact avec le QG.";
-  if (batterieQrx < 20) conseil = "🚙 QrX16 presque vide : envoie-le se recharger.";
+  if (!navigator.onLine) conseil = "Hors ligne : pas de météo à jour ni de contact avec le QG.";
+  if (batterieQrx < 20) conseil = "QrX16 presque vide : envoie-le se recharger.";
   if (batterieTelephone !== null && batterieTelephone < 20 && !telephoneEnCharge)
-    conseil = "📱 Batterie du téléphone faible : branche-le.";
+    conseil = "Batterie du téléphone faible : branche-le.";
   if (document.getElementById("ch2019-texte").textContent === "SERPENT !")
-    conseil = "🐍 Serpent près du camp : reste vigilant.";
+    conseil = "Serpent près du camp : reste vigilant.";
   document.getElementById("conseil-materiel").textContent = conseil;
 }
 
@@ -1493,3 +1680,305 @@ function afficherFenetreMateriel() {
   document.getElementById("materiel-actions").innerHTML = actions;
 }
 
+
+
+// -------------------------------------------------------------
+// 8. OUTILS : boussole, flèches vers le camp et l'hélisurface,
+//    coucher du soleil, SOS, lampe. Tout marche SANS internet.
+// -------------------------------------------------------------
+
+let capActuel = null;        // direction où regarde le téléphone (0 = nord, 90 = est...)
+let boussoleActive = false;
+
+// Direction (en degrés) pour aller du point a au point b. 0 = nord, 90 = est.
+function directionVers(a, b) {
+  const rad = Math.PI / 180;
+  const y = Math.sin((b.lon - a.lon) * rad) * Math.cos(b.lat * rad);
+  const x = Math.cos(a.lat * rad) * Math.sin(b.lat * rad)
+          - Math.sin(a.lat * rad) * Math.cos(b.lat * rad) * Math.cos((b.lon - a.lon) * rad);
+  return (Math.atan2(y, x) / rad + 360) % 360;
+}
+
+// 0° → "nord", 45° → "nord-est"...
+function pointCardinal(degres) {
+  const noms = ["nord", "nord-est", "est", "sud-est", "sud", "sud-ouest", "ouest", "nord-ouest"];
+  return noms[Math.round(degres / 45) % 8];
+}
+function pointCardinalCourt(degres) {
+  const noms = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
+  return noms[Math.round(degres / 45) % 8];
+}
+
+// Où est la cible par rapport à l'endroit où je regarde ?
+function positionRelative(direction, cap) {
+  const ecart = (direction - cap + 360) % 360;
+  if (ecart < 22.5 || ecart >= 337.5) return "devant toi";
+  if (ecart < 67.5) return "devant, à droite";
+  if (ecart < 112.5) return "à ta droite";
+  if (ecart < 157.5) return "derrière, à droite";
+  if (ecart < 202.5) return "derrière toi";
+  if (ecart < 247.5) return "derrière, à gauche";
+  if (ecart < 292.5) return "à ta gauche";
+  return "devant, à gauche";
+}
+
+// ---------- Boussole (capteur du téléphone) ----------
+function activerBoussole() {
+  // Sur iPhone, il faut demander la permission
+  if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+    DeviceOrientationEvent.requestPermission().then(function (reponse) {
+      if (reponse === "granted") ecouterBoussole();
+      else document.getElementById("texte-direction").textContent = "Boussole refusée : autorise les capteurs de mouvement dans les réglages du navigateur.";
+    });
+  } else {
+    ecouterBoussole();
+  }
+}
+
+function ecouterBoussole() {
+  // Android donne une direction "absolue" (par rapport au nord) avec cet événement
+  if ("ondeviceorientationabsolute" in window) {
+    window.addEventListener("deviceorientationabsolute", quandLaBoussoleTourne);
+  } else {
+    window.addEventListener("deviceorientation", quandLaBoussoleTourne);
+  }
+  document.getElementById("bouton-boussole").classList.add("cache");
+  envoyerAuQG("Boussole activée");
+
+  // si rien n'arrive au bout de 3 s : pas de boussole (c'est le cas sur un PC)
+  setTimeout(function () {
+    if (!boussoleActive) {
+      document.getElementById("o-cap-texte").textContent = "pas de capteur";
+      document.getElementById("bouton-boussole").classList.remove("cache");
+      majOutils();
+    }
+  }, 3000);
+}
+
+function quandLaBoussoleTourne(e) {
+  let cap = null;
+  if (e.webkitCompassHeading !== undefined && e.webkitCompassHeading !== null) {
+    cap = e.webkitCompassHeading;        // iPhone : déjà par rapport au nord
+  } else if (e.alpha !== null) {
+    cap = (360 - e.alpha) % 360;          // Android : alpha tourne dans l'autre sens
+  }
+  if (cap === null) return;
+  capActuel = cap;
+  boussoleActive = true;
+  majOutils();
+}
+
+// ---------- Coucher du soleil (calcul astronomique, sans internet) ----------
+// Renvoie l'heure UTC (ex : 17.6 = 17h36) du lever (lever = true) ou du coucher du soleil
+function heureSoleilUTC(date, lat, lon, lever) {
+  const rad = Math.PI / 180;
+  const debutAnnee = Date.UTC(date.getFullYear(), 0, 0);
+  const jour = Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - debutAnnee) / 86400000);
+  const lngHeure = lon / 15;
+  const t = jour + ((lever ? 6 : 18) - lngHeure) / 24;
+  const M = 0.9856 * t - 3.289;                       // position moyenne du soleil
+  let L = M + 1.916 * Math.sin(M * rad) + 0.020 * Math.sin(2 * M * rad) + 282.634;
+  L = (L + 360) % 360;                                // longitude vraie du soleil
+  let RA = Math.atan(0.91764 * Math.tan(L * rad)) / rad;
+  RA = (RA + 360) % 360;
+  RA = (RA + (Math.floor(L / 90) * 90 - Math.floor(RA / 90) * 90)) / 15;
+  const sinDec = 0.39782 * Math.sin(L * rad);         // déclinaison du soleil
+  const cosDec = Math.cos(Math.asin(sinDec));
+  const cosH = (Math.cos(90.833 * rad) - sinDec * Math.sin(lat * rad)) / (cosDec * Math.cos(lat * rad));
+  if (cosH > 1 || cosH < -1) return null;             // le soleil ne se lève / couche pas ce jour-là
+  let H = Math.acos(cosH) / rad;
+  if (lever) H = 360 - H;
+  const T = H / 15 + RA - 0.06571 * t - 6.622;
+  return ((T - lngHeure) % 24 + 24) % 24;
+}
+
+// Transforme une heure UTC (17.6) du jour en vraie date
+function dateDepuisUTC(heureUTC) {
+  const d = new Date();
+  return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) + heureUTC * 3600000);
+}
+
+function majSoleil() {
+  const lieu = maPosition || NAMIB;
+  const coucherUTC = heureSoleilUTC(new Date(), lieu.lat, lieu.lon, false);
+  if (coucherUTC === null) return "";
+  const coucher = dateDepuisUTC(coucherUTC);
+  const texteHeure = coucher.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  document.getElementById("o-soleil").textContent = texteHeure;
+
+  const minutesRestantes = Math.round((coucher - new Date()) / 60000);
+  let conseil;
+  if (minutesRestantes <= 0) {
+    document.getElementById("o-soleil-texte").textContent = "nuit";
+    colorer("o-soleil", "attention");
+    conseil = "Il fait nuit : évite de marcher, reste au camp.";
+  } else {
+    const h = Math.floor(minutesRestantes / 60);
+    const m = minutesRestantes % 60;
+    document.getElementById("o-soleil-texte").textContent = "reste " + h + "h" + String(m).padStart(2, "0");
+    if (minutesRestantes < 60) {
+      colorer("o-soleil", "attention");
+      conseil = "Le soleil se couche dans moins d'une heure : prévois le retour.";
+    } else {
+      colorer("o-soleil", "ok");
+      conseil = "Il reste " + h + " h " + m + " min de jour.";
+    }
+  }
+  return conseil;
+}
+
+// ---------- Mise à jour de tout l'onglet ----------
+function majOutils() {
+  const cap = capActuel === null ? 0 : capActuel; // sans boussole : le nord est en haut
+  const texte = document.getElementById("texte-direction");
+
+  // le cadran tourne dans le sens inverse du téléphone, pour que N montre le vrai nord
+  const cadran = document.getElementById("cadran");
+  cadran.style.transform = "rotate(" + (-cap) + "deg)";
+  cadran.style.setProperty("--cap", cap + "deg"); // pour garder les lettres N, E, S, O à l'endroit
+
+  // case "Cap"
+  if (capActuel !== null) {
+    document.getElementById("o-cap").textContent = Math.round(capActuel) + "°";
+    document.getElementById("o-cap-texte").textContent = pointCardinalCourt(capActuel);
+    colorer("o-cap", "ok");
+  } else {
+    colorer("o-cap", "attention");
+  }
+
+  if (maPosition === null) {
+    // sans GPS on ne peut pas savoir où est le camp
+    for (const id of ["o-camp", "o-heli"]) {
+      document.getElementById(id).textContent = "--";
+      colorer(id, "attention");
+    }
+    document.getElementById("aiguille-camp").style.display = "none";
+    document.getElementById("aiguille-heli").style.display = "none";
+    texte.textContent = "Pas de GPS : impossible de calculer la direction du camp.";
+  } else {
+    // --- camp ---
+    const dirCamp = directionVers(maPosition, NAMIB);
+    const dCamp = distanceKm(maPosition, NAMIB);
+    const aiguilleCamp = document.getElementById("aiguille-camp");
+    aiguilleCamp.style.display = "block";
+    aiguilleCamp.style.transform = "rotate(" + dirCamp + "deg)";
+    document.getElementById("o-camp").textContent = km(dCamp);
+    document.getElementById("o-camp-texte").textContent = "km " + pointCardinalCourt(dirCamp);
+    if (dCamp > 30) colorer("o-camp", "danger");
+    else if (dCamp > 10) colorer("o-camp", "attention");
+    else colorer("o-camp", "ok");
+
+    // --- hélisurface la plus proche ---
+    const h = heliLaPlusProche(maPosition);
+    const dirHeli = directionVers(maPosition, h.heli);
+    const aiguilleHeli = document.getElementById("aiguille-heli");
+    aiguilleHeli.style.display = "block";
+    aiguilleHeli.style.transform = "rotate(" + dirHeli + "deg)";
+    document.getElementById("o-heli").textContent = km(h.distance);
+    document.getElementById("o-heli-texte").textContent = "km " + pointCardinalCourt(dirHeli);
+    if (h.distance > 50) colorer("o-heli", "danger");
+    else if (h.distance > 20) colorer("o-heli", "attention");
+    else colorer("o-heli", "ok");
+
+    // --- la phrase écrite ---
+    if (dCamp < 0.1) {
+      texte.textContent = "Tu es au camp.";
+    } else if (capActuel !== null) {
+      texte.textContent = "Le camp est " + positionRelative(dirCamp, capActuel) + ", à " + km(dCamp) + " km.";
+    } else {
+      texte.textContent = "Le camp est au " + pointCardinal(dirCamp) + ", à " + km(dCamp) + " km.";
+    }
+  }
+
+  // conseil : la boussole d'abord, puis le soleil
+  let conseil = majSoleil();
+  if (capActuel === null) conseil = "Active la boussole (sur téléphone) pour que la flèche suive ton regard. " + conseil;
+  document.getElementById("conseil-outils").textContent = conseil;
+}
+
+setInterval(majOutils, 5000); // GPS et soleil : toutes les 5 s (la boussole, elle, met à jour en direct)
+majOutils();
+
+
+// ---------- Écran plein : lampe et SOS ----------
+let sosEnCours = false;
+let verrouEcran = null; // pour empêcher l'écran de s'éteindre tout seul
+
+function ouvrirEcranPlein(texte, couleur) {
+  const ecran = document.getElementById("ecran-plein");
+  ecran.style.background = couleur;
+  document.getElementById("ecran-plein-texte").textContent = texte;
+  ecran.classList.remove("cache");
+  ecran.focus();
+  // garder l'écran allumé (si le navigateur le permet)
+  if (navigator.wakeLock) {
+    navigator.wakeLock.request("screen").then(v => verrouEcran = v).catch(() => {});
+  }
+}
+
+function eteindreEcran() {
+  sosEnCours = false;
+  document.getElementById("ecran-plein").classList.add("cache");
+  if (verrouEcran) { verrouEcran.release(); verrouEcran = null; }
+}
+
+// La touche Échap éteint aussi
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape" && !document.getElementById("ecran-plein").classList.contains("cache")) eteindreEcran();
+});
+
+function allumerLampe() {
+  ouvrirEcranPlein("Lampe allumée — toucher pour éteindre", "white");
+}
+
+// Un bip de la durée demandée (en ms)
+function bipCourt(duree) {
+  if (audio === null) return;
+  const oscillateur = audio.createOscillator();
+  const volume = audio.createGain();
+  oscillateur.frequency.value = 880;
+  volume.gain.value = 0.3;
+  oscillateur.connect(volume);
+  volume.connect(audio.destination);
+  oscillateur.start();
+  oscillateur.stop(audio.currentTime + duree / 1000);
+}
+
+// SOS en morse : ... --- ...  (point = 1 unité, trait = 3 unités)
+function lancerSOS() {
+  const UNITE = 200; // ms
+  // [durée allumé, durée éteint] pour chaque signal
+  const signaux = [];
+  for (const lettre of ["...", "---", "..."]) {
+    for (let i = 0; i < lettre.length; i++) {
+      const allume = lettre[i] === "." ? UNITE : 3 * UNITE;
+      const eteint = i === lettre.length - 1 ? 3 * UNITE : UNITE; // pause plus longue entre les lettres
+      signaux.push([allume, eteint]);
+    }
+  }
+  signaux[signaux.length - 1][1] = 7 * UNITE; // grande pause avant de recommencer
+
+  // on prévient le QG avec la position
+  let position = "position inconnue";
+  if (maPosition !== null) position = maPosition.lat.toFixed(5) + ", " + maPosition.lon.toFixed(5);
+  alerte("SOS envoyé au QG (" + position + ")");
+
+  sosEnCours = true;
+  ouvrirEcranPlein("SOS en cours — toucher pour arrêter", "black");
+  const ecran = document.getElementById("ecran-plein");
+  let i = 0;
+
+  function signalSuivant() {
+    if (!sosEnCours) return;
+    const [allume, eteint] = signaux[i % signaux.length];
+    ecran.style.background = "white";                 // flash
+    if (navigator.vibrate) navigator.vibrate(allume);
+    bipCourt(allume);
+    setTimeout(function () {
+      ecran.style.background = "black";
+      setTimeout(signalSuivant, eteint);
+    }, allume);
+    i++;
+  }
+  signalSuivant();
+}

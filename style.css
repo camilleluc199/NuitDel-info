@@ -38,6 +38,72 @@ input, select {
 
 label { display: block; margin: 10px 0; }
 
+/* ===== Pastille ronde du verdict (à côté des titres) ===== */
+.pastille {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #888;          /* gris = pas encore de verdict */
+  vertical-align: middle;
+  margin-right: 6px;
+  border: 2px solid white;
+}
+.pastille.ok        { background: #2ecc40; }
+.pastille.attention { background: orange; }
+.pastille.danger    { background: red; }
+
+/* ===== Formes géométriques dans les cases ===== */
+.forme { display: inline-block; vertical-align: middle; }
+.forme-cercle   { width: 28px; height: 28px; border-radius: 50%; background: var(--couleur); }
+.forme-carre    { width: 26px; height: 26px; border-radius: 4px; background: var(--couleur); }
+.forme-ovale    { width: 38px; height: 22px; border-radius: 12px; background: var(--couleur); }
+.forme-losange  { width: 20px; height: 20px; margin: 4px; transform: rotate(45deg); background: var(--couleur); }
+.forme-anneau   { width: 22px; height: 22px; border-radius: 50%; border: 4px solid var(--couleur); }
+.forme-triangle {             /* un triangle se dessine avec des bordures */
+  width: 0;
+  height: 0;
+  border-left: 16px solid transparent;
+  border-right: 16px solid transparent;
+  border-bottom: 28px solid var(--couleur);
+}
+
+/* ===== Un grand rectangle par bloc du cockpit (météo, santé, matériel, position) ===== */
+.bloc {
+  background: linear-gradient(to bottom, #5a5a5a, #2a2a2a); /* dégradé de gris : clair en haut, foncé en bas */
+  border: 2px solid #999;
+  border-radius: 16px;
+  padding: 12px;
+  margin-bottom: 18px;
+}
+/* Gros titre encadré en haut de chaque rectangle (Météo, Santé, Technologie, Position) */
+.bloc-titre {
+  width: fit-content;
+  min-width: 60%;
+  margin: 0 auto 12px auto;      /* centré */
+  padding: 8px 30px;
+  border: 3px solid white;
+  border-radius: 30px;           /* bords bien arrondis comme sur le croquis */
+  background: rgba(0, 0, 0, 0.35);
+  text-align: center;
+  font-size: 28px;
+  letter-spacing: 2px;
+  color: white;
+}
+.bloc-titre .pastille { margin-right: 12px; }   /* la pastille du verdict, dans le titre */
+.bloc .meteo-entete p { margin: 4px 0 8px 0; }
+
+/* À l'intérieur du grand rectangle, le titre et les cases n'ont plus leur propre cadre */
+.bloc .meteo-entete,
+.bloc .meteo-cadre {
+  border: none;
+  padding: 0;
+  margin-bottom: 8px;
+}
+.bloc .petit { color: #ddd; }                         /* texte plus clair pour rester lisible sur le gris */
+.bloc .meteo-mini { background: rgba(0, 0, 0, 0.25); } /* cases un peu plus sombres que le fond */
+.bloc .mini-titre, .bloc .mini-unite { color: #eee; }
+
 /* ===== Présentation météo "Le temps est-il bon ?" ===== */
 .meteo-entete {
   border: 2px solid #888;
@@ -48,6 +114,14 @@ label { display: block; margin: 10px 0; }
 }
 .meteo-grand-titre { font-size: 26px; margin: 5px 0; color: white; }
 .meteo-lieu { margin: 5px 0; }
+.meteo-lieu button {          /* bouton "Changer le lieu" : même style que les autres */
+  font-size: 16px;
+  padding: 6px 14px;
+  border: 2px solid #888;
+  border-radius: 10px;
+  background: #333;
+  color: white;
+}
 .bulle-lieu {
   background: #445;
   border-radius: 20px;   /* forme de "nuage" arrondi comme sur le croquis */
@@ -258,43 +332,217 @@ nav {
   left: 0;
   right: 0;
   display: flex;
-  background: #333;
+  background: linear-gradient(to bottom, #3a3a3a, #1e1e1e); /* même dégradé de gris */
+  border-top: 2px solid #999;
+  z-index: 1500;
 }
 nav button {
   flex: 1;              /* chaque bouton prend la même largeur */
   margin: 0;
-  font-size: 14px;
-  background: #333;
-  color: white;
-  border: 1px solid #555;
+  padding: 8px 0 6px 0;
+  font-size: 13px;
+  background: transparent;
+  color: #ccc;
+  border: none;
+  border-top: 4px solid transparent;
 }
-
-/* Bandeau rouge d'alerte en haut */
-#bandeau-alerte {
-  position: sticky;
-  top: 0;
-  background: red;
+nav button.actif {      /* l'onglet ouvert */
   color: white;
   font-weight: bold;
-  padding: 15px;
-  text-align: center;
-  z-index: 3000; /* au-dessus de la fenêtre météo */
+  border-top-color: white;
+  background: rgba(255, 255, 255, 0.1);
+}
+nav .forme { transform: scale(0.7); margin-bottom: 2px; }  /* formes plus petites dans la barre */
+nav .forme-losange { transform: rotate(45deg) scale(0.7); }  /* garder la rotation du losange */
+
+/* Bandeau rouge d'alerte en haut */
+/* Notification d'alerte : rectangle arrondi qui flotte en haut de l'écran */
+.notif {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  z-index: 3000;                 /* au-dessus des fenêtres */
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 10px 12px 16px;
+  border-radius: 18px;
+  border: 2px solid #999;
+  border-left: 8px solid orange; /* petite touche de couleur, comme les cases */
+  background: linear-gradient(to bottom, #5a5a5a, #2a2a2a); /* même dégradé que les blocs */
+  color: white;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+  touch-action: pan-y;           /* le glissement horizontal est pour nous, pas pour le navigateur */
+  user-select: none;
+  cursor: grab;
+}
+.notif.cache { display: none; }
+.notif-icone { flex-shrink: 0; transform: scale(0.8); }
+.notif-texte { flex: 1; font-size: 17px; font-weight: bold; }
+.notif-fermer {
+  flex-shrink: 0;
+  margin: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid #999;
+  background: #333;
+  color: white;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
 }
 
-/* Tâches cochées : barrées */
-.faite { color: #777; }
-.en-retard { color: red; font-weight: bold; }
-small { font-size: 15px; }
+small { font-size: 14px; color: #ccc; font-weight: normal; }
 
 /* Bouton grisé quand il n'est pas encore cliquable */
 button:disabled { opacity: 0.4; }
-#liste-taches li, #liste-sortie li { margin: 10px 0; }
-
 /* Le rond du test de vigilance */
 #rond {
   width: 150px;
   height: 150px;
   border-radius: 50%;
   background: gray;
-  margin: 20px auto;
+  border: 4px solid white;
+  margin: 15px auto;
+  cursor: pointer;
 }
+#rond:focus { outline: 4px solid #4da3ff; outline-offset: 4px; }  /* visible au clavier */
+.resultat { font-size: 20px; font-weight: bold; min-height: 24px; }
+
+/* ===== Éléments des onglets Tâches, Sortie, Vigilance, QG ===== */
+.centre { text-align: center; }
+
+/* Une ligne avec une case à cocher (tâches, matériel) */
+.j-case { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.j-case input { width: 26px; height: 26px; flex-shrink: 0; }
+.j-message { font-size: 16px; font-weight: normal; }   /* texte du journal du QG */
+.j-petit { font-size: 14px; max-width: 55%; }
+.petite-valeur { font-size: 20px; }
+
+/* Le formulaire de la sortie */
+.formulaire label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 12px;
+  padding: 8px 12px;
+  margin: 8px 0;
+}
+.formulaire input, .formulaire select {
+  font-size: 18px;
+  width: 45%;
+  padding: 6px;
+  background: #333;
+  color: white;
+  border: 2px solid #888;
+  border-radius: 10px;
+}
+
+/* Case "test automatique" */
+.option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+  font-size: 16px;
+}
+.option input { width: 24px; height: 24px; }
+
+/* ===== Onglet Outils ===== */
+
+/* La boussole */
+.boussole {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  margin: 25px auto 10px auto;
+}
+.repere {                      /* petit triangle blanc au-dessus = "devant toi" */
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  margin-left: -10px;
+  width: 0;
+  height: 0;
+  border-left: 10px solid transparent;
+  border-right: 10px solid transparent;
+  border-top: 16px solid white;
+}
+.cadran {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 4px solid white;
+  background: radial-gradient(#3a3a3a, #151515);
+  transition: transform 0.3s;    /* le cadran tourne en douceur */
+}
+.cardinal { position: absolute; font-weight: bold; font-size: 20px; }
+/* les lettres tournent avec le cadran, mais "rotate(var(--cap))" les garde à l'endroit */
+.cardinal.nord  { top: 6px; left: 50%; transform: translateX(-50%) rotate(var(--cap, 0deg)); color: #ff5c5c; }
+.cardinal.sud   { bottom: 6px; left: 50%; transform: translateX(-50%) rotate(var(--cap, 0deg)); }
+.cardinal.est   { right: 10px; top: 50%; transform: translateY(-50%) rotate(var(--cap, 0deg)); }
+.cardinal.ouest { left: 10px; top: 50%; transform: translateY(-50%) rotate(var(--cap, 0deg)); }
+
+/* Une aiguille = un bras invisible qui part du centre et tourne, avec une pointe au bout */
+.aiguille {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transition: transform 0.3s;
+}
+.pointe {
+  position: absolute;
+  left: -14px;
+  top: -80px;
+  width: 0;
+  height: 0;
+  border-left: 14px solid transparent;
+  border-right: 14px solid transparent;
+  border-bottom: 50px solid var(--couleur-pointe);
+}
+.pointe-camp { --couleur-pointe: orange; }
+.pointe-heli { --couleur-pointe: #4da3ff; top: -70px; transform: scale(0.75); }
+.centre-boussole {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: 50%;
+  background: white;
+}
+.legende { display: flex; justify-content: center; align-items: center; gap: 8px; }
+.mini-forme { transform: scale(0.5); }
+
+/* Le gros bouton SOS */
+.bouton-sos {
+  display: block;
+  width: 140px;
+  height: 140px;
+  margin: 10px auto;
+  border-radius: 50%;
+  border: 6px solid white;
+  background: radial-gradient(#ff4d4d, #b30000);
+  color: white;
+  font-size: 40px;
+  font-weight: bold;
+  letter-spacing: 3px;
+}
+
+/* Écran plein pour la lampe et le SOS */
+.ecran-plein {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;               /* au-dessus de tout */
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.ecran-plein p { color: #888; font-size: 18px; margin-bottom: 40px; }
+.ecran-plein.cache { display: none; }  /* sinon "display: flex" ci-dessus l'emporte sur "cache" */

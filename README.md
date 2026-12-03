@@ -14,19 +14,21 @@ Aucune installation : ouvrir `index.html` dans **Chrome** ou **Edge**.
 - Sur un vrai téléphone, le GPS et le capteur de mouvement demandent un site en **https**
   (par exemple avec GitHub Pages : *Settings* → *Pages* → branche `main`).
 
-## 📱 Les 5 onglets
+## 📱 Les 6 onglets
 
 | Onglet | Rôle |
 |---|---|
-| 🧭 **Cockpit** | 4 blocs : « Le temps est-il bon ? », « Suis-je en forme ? », « Mon matériel est-il prêt ? », « Où suis-je ? » |
+| 🧭 **Cockpit** | 4 blocs : Météo, Santé, Technologie (téléphone et robots), Position |
 | ✅ **Tâches** | Tâches du jour avec heure limite, heure de réalisation, compteur et retards |
 | 🎒 **Sortie** | Calcul du paquetage (eau, nourriture, matériel), vérification que les batteries tiennent toute la sortie, bouton « Tout est prêt » |
 | 🧠 **Vigilance** | Test de réflexe, historique, détection d'une baisse, test automatique, alerte si pas de réponse |
 | 📡 **QG** | Journal de tout ce qui est envoyé au QG + boutons de démo (orage, chaleur, serpent) |
+| 🧰 **Outils** | Boussole avec flèches vers le camp et l'hélisurface, direction écrite en toutes lettres, coucher du soleil calculé hors ligne, SOS en morse (écran, vibration, son, position au QG), lampe |
 
-Chaque bloc du cockpit suit la même présentation : un titre avec un verdict automatique
-(✅ / ⚠️ / ❌), un conseil en une phrase, 4 cases colorées (vert / orange / rouge)
-et un bouton qui ouvre une fenêtre de détails.
+Chaque onglet suit la même présentation : de grands rectangles en dégradé de gris, un titre
+encadré avec une pastille de verdict (vert / orange / rouge), un conseil en une phrase,
+4 cases colorées et des boutons. Les alertes s'affichent dans une notification arrondie
+qu'on ferme avec la croix ou en la faisant glisser.
 
 ## ✅ Réel ou 🔘 simulé ?
 
@@ -36,6 +38,8 @@ et un bouton qui ouvre une fenêtre de détails.
 | Position, précision, vitesse, distances | **Réel** — GPS du téléphone |
 | Batterie du téléphone, réseau | **Réel** — API du navigateur (batterie : Chrome / Edge) |
 | Activité (immobilité) | **Réel** — accéléromètre du téléphone |
+| Boussole | **Réel** — capteur d'orientation du téléphone (pas disponible sur PC) |
+| Coucher du soleil | **Réel** — calcul astronomique à partir de la position, sans internet |
 | Temps de réaction | **Réel** — mesuré par le test |
 | Pouls | Simulé (viendrait d'une montre connectée) |
 | Robots QrX16 et CH2019 | Simulés (robots imaginés par le sujet) |

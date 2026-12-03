@@ -15,260 +15,458 @@
 <body>
 
   <!-- ===== BANDEAU D'ALERTE (caché tant qu'il n'y a pas d'alerte) ===== -->
-  <div id="bandeau-alerte" class="cache"></div>
+  <!-- Notification d'alerte : rectangle arrondi, on la ferme avec la croix ou en la faisant glisser -->
+  <div id="bandeau-alerte" class="notif cache" role="alert">
+    <span class="forme forme-triangle notif-icone" style="--couleur:orange"></span>
+    <span id="notif-texte" class="notif-texte"></span>
+    <button class="notif-fermer" onclick="fermerNotif()" aria-label="Fermer la notification">×</button>
+  </div>
 
   <!-- ========================================================= -->
   <!-- ONGLET 1 : COCKPIT                                         -->
   <!-- ========================================================= -->
   <section id="cockpit" class="onglet">
-    <h1>🧭 Cockpit</h1>
+    <h1>Cockpit</h1>
 
     <!-- ===== PRÉSENTATION MÉTÉO : "Le temps est-il bon ?" ===== -->
-    <header class="meteo-entete">
-      <h2 class="meteo-grand-titre">
-        <span id="verdict-meteo">⏳</span> Le temps est-il bon ?
-        <span class="reel">RÉEL</span>
-      </h2>
-      <p class="meteo-lieu">
-        Lieu : <span id="lieu-meteo" class="bulle-lieu">--</span>
-        <button onclick="changerLieuMeteo()">🔄 Changer le lieu</button>
-      </p>
-      <p class="petit" id="maj-meteo"></p>
-    </header>
+    <!-- Un grand rectangle gris (dégradé) pour tout le bloc -->
+    <section class="bloc">
+      <h2 class="bloc-titre"><span id="verdict-meteo" class="pastille" role="img" aria-label="en attente"></span>Météo</h2>
+      <header class="meteo-entete">
+        <p class="meteo-lieu">
+          Lieu : <span id="lieu-meteo" class="bulle-lieu">--</span>
+          <button onclick="changerLieuMeteo()">Changer le lieu</button>
+        </p>
+        <p class="cache" id="maj-meteo"></p> <!-- caché, mais utilisé par app.js -->
+      </header>
 
-    <!-- Un grand cadre : 4 petites cases sur une ligne + 1 bouton en dessous -->
-    <div class="meteo-cadre" data-verdict="verdict-meteo">
-      <div class="meteo-ligne">
+      <!-- Un grand cadre : 4 petites cases sur une ligne + 1 bouton en dessous -->
+      <div class="meteo-cadre" data-verdict="verdict-meteo">
+        <div class="meteo-ligne">
 
-        <div class="meteo-mini">
-          <span class="mini-titre">Ciel</span>
-          <span id="ciel" class="mini-valeur">--</span>
-          <span id="ciel-texte" class="mini-unite"></span>
+          <div class="meteo-mini">
+            <span class="mini-titre">Ciel</span>
+            <span id="ciel" class="mini-valeur">--</span>
+            <span id="ciel-texte" class="mini-unite"></span>
+          </div>
+
+          <div class="meteo-mini">
+            <span class="mini-titre">Temp.</span>
+            <span id="temp" class="mini-valeur">--</span>
+            <span class="mini-unite">°C</span>
+          </div>
+
+          <div class="meteo-mini">
+            <span class="mini-titre">Humidité</span>
+            <span id="humidite" class="mini-valeur">--</span>
+            <span class="mini-unite">%</span>
+          </div>
+
+          <div class="meteo-mini">
+            <span class="mini-titre">Vent</span>
+            <span id="vent" class="mini-valeur">--</span>
+            <span class="mini-unite">km/h</span>
+          </div>
+
         </div>
-
-        <div class="meteo-mini">
-          <span class="mini-titre">Temp.</span>
-          <span id="temp" class="mini-valeur">--</span>
-          <span class="mini-unite">°C</span>
-        </div>
-
-        <div class="meteo-mini">
-          <span class="mini-titre">Humidité</span>
-          <span id="humidite" class="mini-valeur">--</span>
-          <span class="mini-unite">%</span>
-        </div>
-
-        <div class="meteo-mini">
-          <span class="mini-titre">Vent</span>
-          <span id="vent" class="mini-valeur">--</span>
-          <span class="mini-unite">km/h</span>
-        </div>
-
+        <button class="meteo-bouton" onclick="ouvrirFenetre('temp')">Archives et prévisions</button>
       </div>
-      <button class="meteo-bouton" onclick="ouvrirFenetre('temp')">Archives et prévisions</button>
-    </div>
+    </section>
 
     <!-- ===== ESPACE SANTÉ : "Suis-je en forme ?" (même présentation que la météo) ===== -->
-    <header class="meteo-entete">
-      <h2 class="meteo-grand-titre">
-        <span id="verdict-sante">⏳</span> Suis-je en forme ?
-      </h2>
-      <p class="meteo-lieu">
-        <span class="simule">SIMULÉ</span> pouls (montre connectée)
-        <span class="reel">RÉEL</span> eau, vigilance, activité
-      </p>
-      <p class="petit" id="conseil-sante"></p>
-    </header>
+    <!-- Un grand rectangle gris (dégradé) pour tout le bloc -->
+    <section class="bloc">
+      <h2 class="bloc-titre"><span id="verdict-sante" class="pastille" role="img" aria-label="en attente"></span>Santé</h2>
+      <header class="meteo-entete">
+        <p class="petit" id="conseil-sante"></p>
+      </header>
 
-    <div class="meteo-cadre" data-verdict="verdict-sante">
-      <div class="meteo-ligne">
+      <div class="meteo-cadre" data-verdict="verdict-sante">
+        <div class="meteo-ligne">
 
-        <div class="meteo-mini">
-          <span class="mini-titre">Pouls</span>
-          <span id="pouls" class="mini-valeur">--</span>
-          <span class="mini-unite">bpm</span>
+          <div class="meteo-mini">
+            <span class="mini-titre">Pouls</span>
+            <span id="pouls" class="mini-valeur">--</span>
+            <span class="mini-unite">bpm</span>
+          </div>
+
+          <div class="meteo-mini">
+            <span class="mini-titre">Eau bue</span>
+            <span id="eau" class="mini-valeur">0</span>
+            <button class="mini-bouton" onclick="boire()" aria-label="J'ai bu 0,5 litre">+0,5 L</button>
+          </div>
+
+          <div class="meteo-mini">
+            <span class="mini-titre">Vigilance</span>
+            <span id="vigilance-sante" class="mini-valeur">--</span>
+            <span class="mini-unite">ms</span>
+          </div>
+
+          <div class="meteo-mini">
+            <span class="mini-titre">Activité</span>
+            <span id="activite" class="mini-valeur">--</span>
+            <span id="activite-texte" class="mini-unite">
+              <button class="mini-bouton" onclick="activerMouvement()">Activer</button>
+            </span>
+          </div>
+
         </div>
-
-        <div class="meteo-mini">
-          <span class="mini-titre">Eau bue</span>
-          <span id="eau" class="mini-valeur">0</span>
-          <button class="mini-bouton" onclick="boire()" aria-label="J'ai bu 0,5 litre">+0,5 L</button>
-        </div>
-
-        <div class="meteo-mini">
-          <span class="mini-titre">Vigilance</span>
-          <span id="vigilance-sante" class="mini-valeur">--</span>
-          <span class="mini-unite">ms</span>
-        </div>
-
-        <div class="meteo-mini">
-          <span class="mini-titre">Activité</span>
-          <span id="activite" class="mini-valeur">--</span>
-          <span id="activite-texte" class="mini-unite">
-            <button class="mini-bouton" onclick="activerMouvement()">Activer</button>
-          </span>
-        </div>
-
+        <button class="meteo-bouton" onclick="ouvrirFenetreSante('pouls')">Historique santé</button>
       </div>
-      <button class="meteo-bouton" onclick="ouvrirFenetreSante('pouls')">Historique santé</button>
-    </div>
+    </section>
 
     <!-- ===== MATÉRIEL : téléphone + robots (même présentation que la météo) ===== -->
-    <header class="meteo-entete">
-      <h2 class="meteo-grand-titre">
-        <span id="verdict-materiel">⏳</span> Mon matériel est-il prêt ?
-      </h2>
-      <p class="meteo-lieu">
-        <span class="reel">RÉEL</span> téléphone
-        <span class="simule">SIMULÉ</span> robots QrX16 et CH2019
-      </p>
-      <p class="petit" id="conseil-materiel"></p>
-    </header>
+    <!-- Un grand rectangle gris (dégradé) pour tout le bloc -->
+    <section class="bloc">
+      <h2 class="bloc-titre"><span id="verdict-materiel" class="pastille" role="img" aria-label="en attente"></span>Technologie</h2>
+      <header class="meteo-entete">
+        <p class="petit" id="conseil-materiel"></p>
+      </header>
 
-    <div class="meteo-cadre" data-verdict="verdict-materiel">
-      <div class="meteo-ligne">
+      <div class="meteo-cadre" data-verdict="verdict-materiel">
+        <div class="meteo-ligne">
 
-        <div class="meteo-mini">
-          <span class="mini-titre">📱 Batterie</span>
-          <span id="bat-tel" class="mini-valeur">--</span>
-          <span id="bat-tel-texte" class="mini-unite">%</span>
+          <div class="meteo-mini">
+            <span class="mini-titre">Batterie</span>
+            <span id="bat-tel" class="mini-valeur">--</span>
+            <span id="bat-tel-texte" class="mini-unite">%</span>
+          </div>
+
+          <div class="meteo-mini">
+            <span class="mini-titre">Réseau</span>
+            <span id="reseau" class="mini-valeur">--</span>
+            <span id="reseau-texte" class="mini-unite"></span>
+          </div>
+
+          <div class="meteo-mini">
+            <span class="mini-titre">QrX16</span>
+            <span id="bat-qrx" class="mini-valeur">--</span>
+            <span id="qrx-texte" class="mini-unite">%</span>
+          </div>
+
+          <div class="meteo-mini">
+            <span class="mini-titre">CH2019</span>
+            <span id="ch2019" class="mini-valeur">--</span>
+            <span id="ch2019-texte" class="mini-unite">RAS</span>
+          </div>
+
         </div>
-
-        <div class="meteo-mini">
-          <span class="mini-titre">📱 Réseau</span>
-          <span id="reseau" class="mini-valeur">--</span>
-          <span id="reseau-texte" class="mini-unite"></span>
-        </div>
-
-        <div class="meteo-mini">
-          <span class="mini-titre">🚙 QrX16</span>
-          <span id="bat-qrx" class="mini-valeur">--</span>
-          <span id="qrx-texte" class="mini-unite">%</span>
-        </div>
-
-        <div class="meteo-mini">
-          <span class="mini-titre">🐍 CH2019</span>
-          <span id="ch2019" class="mini-valeur">--</span>
-          <span id="ch2019-texte" class="mini-unite">RAS</span>
-        </div>
-
+        <button class="meteo-bouton" onclick="ouvrirFenetreMateriel('telephone')">Détails et commandes</button>
       </div>
-      <button class="meteo-bouton" onclick="ouvrirFenetreMateriel('telephone')">Détails et commandes</button>
-    </div>
+    </section>
 
     <!-- ===== POSITION ET GPS : "Où suis-je ?" (même présentation que la météo) ===== -->
-    <header class="meteo-entete">
-      <h2 class="meteo-grand-titre">
-        <span id="verdict-position">⏳</span> Où suis-je ?
-        <span class="reel">RÉEL</span>
-      </h2>
-      <p class="meteo-lieu">📍 <span id="position" class="bulle-lieu">recherche du GPS...</span></p>
-      <p class="petit" id="conseil-position"></p>
-    </header>
+    <!-- Un grand rectangle gris (dégradé) pour tout le bloc -->
+    <section class="bloc">
+      <h2 class="bloc-titre"><span id="verdict-position" class="pastille" role="img" aria-label="en attente"></span>Position</h2>
+      <header class="meteo-entete">
+        <span class="cache" id="position"></span> <!-- caché, mais utilisé par app.js -->
+        <p class="petit" id="conseil-position"></p>
+      </header>
 
-    <div class="meteo-cadre" data-verdict="verdict-position">
-      <div class="meteo-ligne">
+      <div class="meteo-cadre" data-verdict="verdict-position">
+        <div class="meteo-ligne">
 
-        <div class="meteo-mini">
-          <span class="mini-titre">📡 GPS</span>
-          <span id="gps-precision" class="mini-valeur">--</span>
-          <span id="gps-texte" class="mini-unite">m</span>
+          <div class="meteo-mini">
+            <span class="mini-titre">GPS</span>
+            <span id="gps-precision" class="mini-valeur">--</span>
+            <span id="gps-texte" class="mini-unite">m</span>
+          </div>
+
+          <div class="meteo-mini">
+            <span class="mini-titre">Camp</span>
+            <span id="dist-camp" class="mini-valeur">--</span>
+            <span class="mini-unite">km</span>
+          </div>
+
+          <div class="meteo-mini">
+            <span class="mini-titre">Héli</span>
+            <span id="helisurface" class="mini-valeur">--</span>
+            <span id="heli-texte" class="mini-unite">km</span>
+          </div>
+
+          <div class="meteo-mini">
+            <span class="mini-titre">Vitesse</span>
+            <span id="vitesse" class="mini-valeur">--</span>
+            <span class="mini-unite">km/h</span>
+          </div>
+
         </div>
-
-        <div class="meteo-mini">
-          <span class="mini-titre">🏕️ Camp</span>
-          <span id="dist-camp" class="mini-valeur">--</span>
-          <span class="mini-unite">km</span>
-        </div>
-
-        <div class="meteo-mini">
-          <span class="mini-titre">🚁 Héli</span>
-          <span id="helisurface" class="mini-valeur">--</span>
-          <span id="heli-texte" class="mini-unite">km</span>
-        </div>
-
-        <div class="meteo-mini">
-          <span class="mini-titre">🚶 Vitesse</span>
-          <span id="vitesse" class="mini-valeur">--</span>
-          <span class="mini-unite">km/h</span>
-        </div>
-
+        <button class="meteo-bouton" onclick="ouvrirFenetrePosition('carte')">Carte et itinéraire</button>
       </div>
-      <button class="meteo-bouton" onclick="ouvrirFenetrePosition('carte')">Carte et itinéraire</button>
-    </div>
+    </section>
   </section>
 
   <!-- ========================================================= -->
   <!-- ONGLET 2 : TÂCHES DU JOUR                                  -->
   <!-- ========================================================= -->
   <section id="taches" class="onglet cache">
-    <h1>✅ Tâches du jour</h1>
-    <div class="carte"><span id="compteur-taches">--</span></div>
-    <!-- La liste est remplie par app.js -->
-    <ul id="liste-taches"></ul>
-    <button onclick="remettreAZero()">Remettre à zéro</button>
+    <h1>Tâches</h1>
+
+    <section class="bloc">
+      <h2 class="bloc-titre"><span id="verdict-taches" class="pastille" role="img" aria-label="en attente"></span>Aujourd'hui</h2>
+      <p class="petit centre" id="conseil-taches"></p>
+
+      <div class="meteo-cadre" data-verdict="verdict-taches">
+        <div class="meteo-ligne">
+          <div class="meteo-mini">
+            <span class="mini-titre">Faites</span>
+            <span id="t-faites" class="mini-valeur">--</span>
+            <span id="t-total" class="mini-unite"></span>
+          </div>
+          <div class="meteo-mini">
+            <span class="mini-titre">À faire</span>
+            <span id="t-restantes" class="mini-valeur">--</span>
+            <span class="mini-unite">tâches</span>
+          </div>
+          <div class="meteo-mini">
+            <span class="mini-titre">En retard</span>
+            <span id="t-retard" class="mini-valeur">--</span>
+            <span class="mini-unite">tâches</span>
+          </div>
+          <div class="meteo-mini">
+            <span class="mini-titre">Prochaine</span>
+            <span id="t-prochaine" class="mini-valeur">--</span>
+            <span class="mini-unite">limite</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- La liste est remplie par app.js -->
+      <ul id="liste-taches" class="fenetre-jours"></ul>
+      <button class="meteo-bouton" onclick="remettreAZero()">Remettre à zéro</button>
+    </section>
   </section>
 
   <!-- ========================================================= -->
   <!-- ONGLET 3 : PRÉPARER UNE SORTIE                             -->
   <!-- ========================================================= -->
   <section id="sortie" class="onglet cache">
-    <h1>🎒 Préparer une sortie</h1>
+    <h1>Sortie</h1>
 
-    <label>Durée (jours) :
-      <input type="number" id="duree" value="1" min="1" max="10">
-    </label>
-    <label>Difficulté :
-      <select id="difficulte">
-        <option value="1">Facile</option>
-        <option value="2">Moyenne</option>
-        <option value="3">Difficile</option>
-      </select>
-    </label>
-    <button onclick="preparerSortie()">Calculer le paquetage</button>
+    <section class="bloc">
+      <h2 class="bloc-titre">Préparer</h2>
+      <div class="formulaire">
+        <label>Durée (jours)
+          <input type="number" id="duree" value="1" min="1" max="10">
+        </label>
+        <label>Difficulté
+          <select id="difficulte">
+            <option value="1">Facile</option>
+            <option value="2">Moyenne</option>
+            <option value="3">Difficile</option>
+          </select>
+        </label>
+      </div>
+      <button class="meteo-bouton" onclick="preparerSortie()">Calculer le paquetage</button>
+    </section>
 
-    <p id="conseil-meteo"></p>
-    <ul id="liste-sortie"></ul>
+    <!-- Ce bloc apparaît après le calcul -->
+    <section class="bloc cache" id="bloc-paquetage">
+      <h2 class="bloc-titre"><span id="verdict-sortie" class="pastille" role="img" aria-label="en attente"></span>Paquetage</h2>
+      <p class="petit centre" id="conseil-meteo"></p>
 
-    <button id="bouton-pret" class="cache" disabled onclick="departValide()">✅ Tout est prêt : départ !</button>
-    <p id="message-depart"></p>
+      <div class="meteo-cadre" data-verdict="verdict-sortie">
+        <div class="meteo-ligne">
+          <div class="meteo-mini">
+            <span class="mini-titre">Eau</span>
+            <span id="s-eau" class="mini-valeur">--</span>
+            <span class="mini-unite">litres</span>
+          </div>
+          <div class="meteo-mini">
+            <span class="mini-titre">Repas</span>
+            <span id="s-rations" class="mini-valeur">--</span>
+            <span class="mini-unite">rations</span>
+          </div>
+          <div class="meteo-mini">
+            <span class="mini-titre">Matériel</span>
+            <span id="s-materiel" class="mini-valeur">--</span>
+            <span class="mini-unite">coché</span>
+          </div>
+          <div class="meteo-mini">
+            <span class="mini-titre">Batteries</span>
+            <span id="s-batteries" class="mini-valeur">--</span>
+            <span id="s-batteries-texte" class="mini-unite"></span>
+          </div>
+        </div>
+      </div>
+
+      <ul id="liste-sortie" class="fenetre-jours"></ul>
+      <button id="bouton-pret" class="meteo-bouton" disabled onclick="departValide()">Tout est prêt : départ</button>
+      <p id="message-depart" class="petit centre"></p>
+    </section>
   </section>
 
   <!-- ========================================================= -->
   <!-- ONGLET 4 : TEST DE VIGILANCE                               -->
   <!-- ========================================================= -->
   <section id="vigilance" class="onglet cache">
-    <h1>🧠 Test de vigilance</h1>
-    <p>Appuie sur "Commencer", puis touche le rond dès qu'il devient VERT.</p>
-    <button onclick="lancerTest()">Commencer</button>
-    <div id="rond"></div>
-    <p id="resultat-test"></p>
+    <h1>Vigilance</h1>
 
-    <label>
-      <input type="checkbox" id="test-auto" onchange="changerTestAuto()">
-      Test automatique toutes les <span id="minutes-test"></span> min
-    </label>
+    <section class="bloc">
+      <h2 class="bloc-titre"><span id="verdict-vigilance" class="pastille" role="img" aria-label="en attente"></span>Réflexes</h2>
+      <p class="petit centre">Appuie sur « Commencer », puis touche le rond dès qu'il devient vert.</p>
+      <!-- le rond marche aussi au clavier (touche Entrée ou Espace) -->
+      <div id="rond" role="button" tabindex="0" aria-label="Rond du test : à toucher quand il devient vert"></div>
+      <p id="resultat-test" class="centre resultat"></p>
+      <button class="meteo-bouton" onclick="lancerTest()">Commencer</button>
 
-    <h2>Historique</h2>
-    <div class="carte"><span id="moyenne">Pas encore de test.</span></div>
-    <ul id="historique"></ul>
-    <button onclick="effacerHistorique()">Effacer l'historique</button>
+      <div class="meteo-cadre" data-verdict="verdict-vigilance">
+        <div class="meteo-ligne">
+          <div class="meteo-mini">
+            <span class="mini-titre">Dernier</span>
+            <span id="v-dernier" class="mini-valeur">--</span>
+            <span class="mini-unite">ms</span>
+          </div>
+          <div class="meteo-mini">
+            <span class="mini-titre">Moyenne</span>
+            <span id="v-moyenne" class="mini-valeur">--</span>
+            <span class="mini-unite">ms</span>
+          </div>
+          <div class="meteo-mini">
+            <span class="mini-titre">Tests</span>
+            <span id="v-nombre" class="mini-valeur">0</span>
+            <span class="mini-unite">faits</span>
+          </div>
+          <div class="meteo-mini">
+            <span class="mini-titre">Auto</span>
+            <span id="v-auto" class="mini-valeur">--</span>
+            <span id="v-auto-texte" class="mini-unite">arrêté</span>
+          </div>
+        </div>
+      </div>
+
+      <label class="option">
+        <input type="checkbox" id="test-auto" onchange="changerTestAuto()">
+        Test automatique toutes les <span id="minutes-test"></span> min
+      </label>
+    </section>
+
+    <section class="bloc">
+      <h2 class="bloc-titre">Historique</h2>
+      <ul id="historique" class="fenetre-jours"></ul>
+      <button class="meteo-bouton" onclick="effacerHistorique()">Effacer l'historique</button>
+    </section>
   </section>
 
   <!-- ========================================================= -->
   <!-- ONGLET 5 : QG (Star Command)                               -->
   <!-- ========================================================= -->
   <section id="qg" class="onglet cache">
-    <h1>📡 QG – Star Command</h1>
+    <h1>QG</h1>
 
-    <h2>Boutons de démo (pour le jury)</h2>
-    <button onclick="simulerOrage()">⛈️ Simuler un orage</button>
-    <button onclick="simulerChaleur()">🔥 Simuler 52°C</button>
-    <button onclick="simulerSerpent()">🐍 Simuler un serpent</button>
+    <section class="bloc">
+      <h2 class="bloc-titre"><span id="verdict-qg" class="pastille" role="img" aria-label="en attente"></span>Star Command</h2>
+      <div class="meteo-cadre" data-verdict="verdict-qg">
+        <div class="meteo-ligne">
+          <div class="meteo-mini">
+            <span class="mini-titre">Messages</span>
+            <span id="q-messages" class="mini-valeur">0</span>
+            <span class="mini-unite">envoyés</span>
+          </div>
+          <div class="meteo-mini">
+            <span class="mini-titre">Alertes</span>
+            <span id="q-alertes" class="mini-valeur">0</span>
+            <span class="mini-unite">envoyées</span>
+          </div>
+          <div class="meteo-mini">
+            <span class="mini-titre">Dernière</span>
+            <span id="q-derniere" class="mini-valeur petite-valeur">--</span>
+            <span class="mini-unite">alerte</span>
+          </div>
+          <div class="meteo-mini">
+            <span class="mini-titre">Liaison</span>
+            <span id="q-liaison" class="mini-valeur">--</span>
+            <span id="q-liaison-texte" class="mini-unite"></span>
+          </div>
+        </div>
+      </div>
+    </section>
 
-    <h2>Ce que le QG reçoit de l'explorateur :</h2>
-    <ul id="journal-qg"></ul>
+    <section class="bloc">
+      <h2 class="bloc-titre">Démo</h2>
+      <p class="petit centre">Pour montrer les alertes au jury.</p>
+      <button class="meteo-bouton" onclick="simulerOrage()">Simuler un orage</button>
+      <button class="meteo-bouton" onclick="simulerChaleur()">Simuler 52 °C</button>
+      <button class="meteo-bouton" onclick="simulerSerpent()">Simuler un serpent</button>
+    </section>
+
+    <section class="bloc">
+      <h2 class="bloc-titre">Journal</h2>
+      <p class="petit centre">Ce que le QG reçoit de l'explorateur (le plus récent en haut).</p>
+      <ul id="journal-qg" class="fenetre-jours"></ul>
+    </section>
   </section>
+
+  <!-- ========================================================= -->
+  <!-- ONGLET 6 : OUTILS (boussole, retour au camp, SOS, lampe)  -->
+  <!-- ========================================================= -->
+  <section id="outils" class="onglet cache">
+    <h1>Outils</h1>
+
+    <section class="bloc">
+      <h2 class="bloc-titre"><span id="verdict-outils" class="pastille" role="img" aria-label="en attente"></span>Orientation</h2>
+      <p class="petit centre" id="conseil-outils"></p>
+
+      <!-- La boussole : le cadran tourne, les flèches montrent le camp et l'hélisurface -->
+      <div class="boussole" aria-hidden="true">
+        <div class="repere"></div> <!-- petit triangle blanc = devant toi -->
+        <div id="cadran" class="cadran">
+          <span class="cardinal nord">N</span>
+          <span class="cardinal est">E</span>
+          <span class="cardinal sud">S</span>
+          <span class="cardinal ouest">O</span>
+          <div id="aiguille-heli" class="aiguille"><span class="pointe pointe-heli"></span></div>
+          <div id="aiguille-camp" class="aiguille"><span class="pointe pointe-camp"></span></div>
+          <div class="centre-boussole"></div>
+        </div>
+      </div>
+      <p class="petit centre legende">
+        <span class="forme forme-triangle mini-forme" style="--couleur:orange"></span> camp
+        <span class="forme forme-triangle mini-forme" style="--couleur:#4da3ff"></span> hélisurface
+      </p>
+      <!-- la direction écrite en toutes lettres (lue par les lecteurs d'écran) -->
+      <p id="texte-direction" class="centre resultat" aria-live="polite"></p>
+      <button id="bouton-boussole" class="meteo-bouton" onclick="activerBoussole()">Activer la boussole</button>
+
+      <div class="meteo-cadre" data-verdict="verdict-outils">
+        <div class="meteo-ligne">
+          <div class="meteo-mini">
+            <span class="mini-titre">Cap</span>
+            <span id="o-cap" class="mini-valeur petite-valeur">--</span>
+            <span id="o-cap-texte" class="mini-unite">inactif</span>
+          </div>
+          <div class="meteo-mini">
+            <span class="mini-titre">Camp</span>
+            <span id="o-camp" class="mini-valeur">--</span>
+            <span id="o-camp-texte" class="mini-unite">km</span>
+          </div>
+          <div class="meteo-mini">
+            <span class="mini-titre">Héli</span>
+            <span id="o-heli" class="mini-valeur">--</span>
+            <span id="o-heli-texte" class="mini-unite">km</span>
+          </div>
+          <div class="meteo-mini">
+            <span class="mini-titre">Coucher</span>
+            <span id="o-soleil" class="mini-valeur petite-valeur">--</span>
+            <span id="o-soleil-texte" class="mini-unite"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bloc">
+      <h2 class="bloc-titre">Urgence</h2>
+      <button class="bouton-sos" onclick="lancerSOS()">SOS</button>
+      <p class="petit centre">L'écran clignote en morse, le téléphone vibre et bipe, et ta position part au QG.</p>
+      <button class="meteo-bouton" onclick="allumerLampe()">Lampe (écran blanc)</button>
+    </section>
+  </section>
+
+  <!-- Écran plein (lampe ou SOS) : on le touche pour l'éteindre -->
+  <div id="ecran-plein" class="ecran-plein cache" role="button" tabindex="0" onclick="eteindreEcran()" aria-label="Toucher pour éteindre">
+    <p id="ecran-plein-texte">Toucher pour éteindre</p>
+  </div>
 
   <!-- ========================================================= -->
   <!-- FENÊTRE "ARCHIVES ET PRÉVISIONS" (s'ouvre par-dessus tout) -->
@@ -373,11 +571,13 @@
 
   <!-- ===== BARRE D'ONGLETS EN BAS ===== -->
   <nav>
-    <button onclick="afficherOnglet('cockpit')">🧭<br>Cockpit</button>
-    <button onclick="afficherOnglet('taches')">✅<br>Tâches</button>
-    <button onclick="afficherOnglet('sortie')">🎒<br>Sortie</button>
-    <button onclick="afficherOnglet('vigilance')">🧠<br>Vigilance</button>
-    <button onclick="afficherOnglet('qg')">📡<br>QG</button>
+    <!-- chaque onglet a sa forme géométrique -->
+    <button data-onglet="cockpit" class="actif" onclick="afficherOnglet('cockpit')"><span class="forme forme-cercle" style="--couleur:#4da3ff"></span><br>Cockpit</button>
+    <button data-onglet="taches" onclick="afficherOnglet('taches')"><span class="forme forme-carre" style="--couleur:#2ecc40"></span><br>Tâches</button>
+    <button data-onglet="sortie" onclick="afficherOnglet('sortie')"><span class="forme forme-triangle" style="--couleur:orange"></span><br>Sortie</button>
+    <button data-onglet="vigilance" onclick="afficherOnglet('vigilance')"><span class="forme forme-losange" style="--couleur:#c77dff"></span><br>Vigilance</button>
+    <button data-onglet="qg" onclick="afficherOnglet('qg')"><span class="forme forme-anneau" style="--couleur:#ff5c5c"></span><br>QG</button>
+    <button data-onglet="outils" onclick="afficherOnglet('outils')"><span class="forme forme-ovale" style="--couleur:#f4c430"></span><br>Outils</button>
   </nav>
 
   <script src="app.js"></script>
