@@ -264,6 +264,7 @@ function afficherReponse(r) {
   if (incertain) {
     // on préfère dire qu'on ne sait pas plutôt que donner une mauvaise réponse
     document.getElementById("r-titre").textContent = t.nonCompris;
+    mascotteQuestionNonComprise(); // la mascotte propose de l'aide (mascotte.js)
     let html = "<p class='case-texte'>" + t.pasCompris + "</p><p class='petit'>" + t.peutEtre + "</p><div class='suggestions'>";
     const pistes = r.confiance === "faible" ? [r.meilleure].concat(r.autres) : FICHES.filter(f => f.urgence).slice(0, 4);
     for (const f of pistes) html += "<button class='puce' onclick=\"ouvrirFiche('" + f.id + "')\">" + f.titre[langue] + "</button>";

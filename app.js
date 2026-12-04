@@ -24,6 +24,7 @@ function afficherOnglet(nom) {
   if (nom === "outils") majOutils();
   if (nom === "jeux") { dessinerMahjong(); ouvrirAccueilJeux(); } // la mascotte accueille l'explorateur (partie 17)
   if (nom === "assistant") { majConseilsDuMoment(); majMesures(); } // fonctions de assistant.js
+  mascotteArriveeOnglet(nom); // la mascotte réagit à l'arrivée sur l'onglet (mascotte.js)
 
   // le rond QG : allumé quand on est sur le QG, et les alertes deviennent "vues"
   document.getElementById("bouton-qg").classList.toggle("actif", nom === "qg");
@@ -210,8 +211,17 @@ function alerte(message) {
   if (message === derniereAlerte) return; // évite de répéter la même alerte
   derniereAlerte = message;
 
+  // la mascotte ne montre que ce que l'explorateur a choisi (mascotte.js) ;
+  // les urgences s'affichent toujours, et tout part quand même au QG
+  if (!estUrgent(message) && !mascottePeut(IMPORTANT)) {
+    envoyerAuQG("ALERTE : " + message);
+    return;
+  }
+
   const notif = document.getElementById("bandeau-alerte");
   document.getElementById("notif-texte").textContent = message;
+  document.getElementById("notif-action").classList.add("cache");
+  notif.dataset.source = "alerte";
   // le serpent, avec l'accessoire qui correspond à la situation
   document.getElementById("notif-serpent").innerHTML = dessinSerpent(accessoirePour(message));
   notif.classList.toggle("urgent", estUrgent(message));
@@ -243,7 +253,7 @@ let departGlisse = null;
 const notifElement = document.getElementById("bandeau-alerte");
 
 notifElement.addEventListener("pointerdown", function (e) {
-  if (e.target.closest(".notif-fermer")) return; // un clic sur la croix n'est pas un glissement
+  if (e.target.closest("button")) return; // un clic sur un bouton (croix, action) n'est pas un glissement
   departGlisse = e.clientX;
   notifElement.style.transition = "none";
   notifElement.setPointerCapture(e.pointerId);
@@ -1420,8 +1430,10 @@ function preparerSortie() {
   envoyerAuQG("Préparation de sortie : " + jours + " jour(s), difficulté " + difficulte);
 
   // le paquetage est calculé : le serpent en costume encourage l'explorateur
-  document.getElementById("popup-sortie").classList.remove("cache");
-  document.getElementById("sortie-ok").focus();
+  if (mascottePeut(CONSEIL)) {
+    document.getElementById("popup-sortie").classList.remove("cache");
+    document.getElementById("sortie-ok").focus();
+  }
 }
 
 function fermerSortie() {
@@ -1559,6 +1571,7 @@ function afficherPopupVigilance(tempsMs, verdict) {
   const moyenne = calculerMoyenne();
   document.getElementById("vigil-moyenne").textContent =
     historique.length > 1 ? "Ta moyenne : " + moyenne + " ms sur " + historique.length + " tests" : "Premier test enregistré";
+  if (!mascottePeut(IMPORTANT)) return; // le résultat reste affiché dans l'onglet
   document.getElementById("popup-vigilance").classList.remove("cache");
   document.getElementById("vigil-ok").focus();
 }
@@ -3338,6 +3351,7 @@ function verifierSoif(manque) {
     majTexteSoif(manque);
     return;
   }
+  if (!mascottePeut(IMPORTANT)) return;               // mascotte muette : la case Eau reste orange
   majTexteSoif(manque);
   popup.classList.remove("cache");
   document.getElementById("soif-boire").focus();     // le bouton utile est prêt au clavier
@@ -3437,6 +3451,7 @@ function simulerSoif() {
 // -------------------------------------------------------------
 // 16. LE PETIT SERPENT À CÔTÉ DU TITRE DE CHAQUE ONGLET
 // -------------------------------------------------------------
+document.getElementById("bouton-mascotte").innerHTML = dessinSerpent(""); // le bouton des réglages
 for (const titre of document.querySelectorAll(".onglet > h1")) {
   const serpent = document.createElement("span");
   serpent.className = "titre-serpent";
@@ -3462,6 +3477,7 @@ for (let i = 1; i < blocsCockpit.length; i++) {
 // ---------- L'accueil par la mascotte (à chaque ouverture de l'onglet) ----------
 function ouvrirAccueilJeux() {
   if (localStorage.getItem("jeuxAccueilMasque") === "oui") return; // il a coché "Ne plus me le dire"
+  if (!mascottePeut(CONSEIL)) return;                                // mascotte muette ou discrète
   document.getElementById("popup-jeux").classList.remove("cache");
   document.getElementById("jeux-cest-parti").focus();
 }
@@ -3632,7 +3648,7 @@ function finMahjong() {
   const rejouer = document.getElementById("gagne-rejouer");
   rejouer.textContent = "Rejouer (5 jetons)";
   rejouer.onclick = function () { fermerGagne(); acheterPartieMahjong(); };
-  document.getElementById("popup-gagne").classList.remove("cache");
+  if (mascottePeut(CONSEIL)) document.getElementById("popup-gagne").classList.remove("cache");
   document.getElementById("gagne-rejouer").focus();
 }
 function fermerGagne() {

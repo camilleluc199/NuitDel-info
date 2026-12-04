@@ -250,6 +250,7 @@ function afficherJackpot(texte) {
   const bouton = document.getElementById("gagne-rejouer");
   bouton.textContent = "Continuer";
   bouton.onclick = fermerGagne;
+  if (!mascottePeut(CONSEIL)) return; // les jetons sont quand même gagnés
   document.getElementById("popup-gagne").classList.remove("cache");
   bouton.focus();
 }

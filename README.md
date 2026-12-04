@@ -26,6 +26,7 @@ servir le dossier comme un site : `python -m http.server 8000` puis `http://loca
 | 🧠 **Vigilance** | Test de réflexe, historique, détection d'une baisse, test automatique, alerte si pas de réponse |
 | 📡 **QG** | Petit rond en haut à gauche de chaque onglet, avec un badge pour les alertes non vues. Messagerie pour laisser des notes au QG (messages rapides, brouillon gardé, envoi différé sans réseau). Journal de tout ce qui est envoyé au QG, file d'attente hors ligne (les messages partent au retour du réseau, les alertes en premier), boutons de démo (orage, chaleur, serpent, tempête de sable) |
 | 🧰 **Outils** | Boussole avec flèches vers le camp et l'hélisurface, direction écrite en toutes lettres, coucher du soleil calculé hors ligne, SOS en morse (écran, vibration, son, position au QG), lampe |
+| 🔍 **Info ?** | **Défi A2TS — Info ou intox ?** Estimation de fiabilité sur tout texte libre (ou directement depuis les fiches du Cockpit, le QG et l'Assistant) par maths explicables, IA bayésienne et esprit critique |
 
 Chaque onglet suit la même présentation : de grands rectangles en dégradé de gris, un titre
 encadré avec une pastille de verdict (vert / orange / rouge), un conseil en une phrase,
@@ -121,6 +122,21 @@ L'IA du croupier est frugale (hors ligne, quelques millisecondes) et **explique 
 
 Les **jetons** n'ont aucune valeur réelle et ne s'achètent pas : ils récompensent les bons réflexes (boire, tâches, test de vigilance, départ validé). Ils servent à miser, et une partie de mah-jong coûte 5 jetons. 5 bonnes réponses de suite déclenchent le jackpot (la machine à sous GAGNÉ). Chaque réponse renvoie vers la fiche de l'assistant qui l'explique.
 
+## 🐍 Défi mascotte : réglages et réactions (`mascotte.js`)
+
+Le petit serpent en haut à droite ouvre les **réglages de la mascotte** (au clavier : Tab, flèches, Échap) :
+- un curseur **Muette ↔ Discrète ↔ Normale ↔ Mode Clippy**, gardé dans le téléphone (`localStorage`) ;
+  - *Muette* : seulement les urgences vitales (SOS, pouls dangereux, pas de réponse au test) ;
+  - *Discrète* : + alertes de danger, rappel de boire, résultat du test de réflexes ;
+  - *Normale* (par défaut) : + conseil à la 1re ouverture de chaque onglet, encouragements, aide quand une question n'est pas comprise, « tout va bien ? » après 5 min sans toucher l'appli ;
+  - *Mode Clippy* : volontairement insistant (commentaires à chaque onglet et pendant la saisie, inactivité après 1 min), pour comparer avec le réglage sobre ;
+- **Réduire la mascotte** : les messages restent, sans les dessins du serpent ;
+- chaque bulle a un bouton **« Moins souvent »** qui baisse d'un niveau tout de suite.
+
+**Réactions au contexte** : dangers (accessoire selon la situation : parapluie, lunettes, foulard, gyrophare…), manque d'eau (raccourci « J'ai bu 0,5 L »), pouls trop rapide, arrivée sur un onglet, question non comprise (bouton « Voir les sujets fréquents »), inactivité (bouton « Faire le test »), réussites (paquetage, mah-jong, jackpot), résultat du test de vigilance.
+
+**Accessibilité** : tout est écrit (rien ne dépend du son), boutons utilisables au clavier, focus placé sur le bouton utile, Échap ferme les fenêtres, animations coupées avec `prefers-reduced-motion`.
+
 ## 🆘 SOS relié au QG
 
 Le bouton **SOS** (onglet Outils) déclenche l'envoi par **tous les canaux disponibles**, avec le suivi de chacun
@@ -149,8 +165,42 @@ du réseau. « Je vais bien : annuler le SOS » prévient le QG. Les autres aler
 - `connaissances.js` : les 22 fiches de survie (français et anglais, avec sources)
 - `sw.js`, `manifest.json`, `icone.svg` : application installable et utilisable hors ligne
 - `DEFI-IA-FRUGALE.md` : documentation du défi « IA frugale » (méthode, mesures, démonstration)
+- `info-intox.js` : module **Info ou Intox ?** (analyse statistique, logique, IA bayésienne, incertitude, ponts Cockpit/QG/Assistant)
+- `mascotte.js` : les réglages de la mascotte (niveau de parole, réduire) et ses réactions
 - `casino.js` : le jeu « Vrai ou Bluff ? » (cartes, IA du croupier, jetons)
 - `mascotte.svg`, `mascotte-soif.svg`, `mascotte-pouls.svg`, `mascotte-cartes.svg` : la mascotte de l'équipe (un serpent à cravate), sa version « N'oublie pas de boire de l'eau ! », sa version « Ton cœur s'emballe ! » sa version joueuse de cartes « Tu es un peu brelan ? Ce jeu va te détendre ! » et sa version gagnante avec la machine à sous (`mascotte-gagne.svg`), `mascotte-sortie.svg` (en costume noir et lunettes de soleil, quand le paquetage est calculé : « Ton robot et toi formez la paire d'as du désert, mes petits serpents. Courage pour cette future aventure ! »), `mascotte-vigilance.svg` (le serpent joueur de poker qui dit « Tu bluffes ou quoi ? » et donne le résultat du test de réflexes), et `serpent-long.svg` : le long serpent couché qui sépare les rectangles du cockpit
+
+---
+
+## 🔍 Défi A2TS — « Info ou intox ? Les maths et l’IA à l’épreuve »
+
+### 🌐 Adresse publique du prototype déployé
+- **Site déployé (GitHub Pages) :** `https://camilleluc199.github.io/NuitDel-info/` *(à activer dans Settings → Pages → branche `main`, ou remplacer par votre URL Vercel/Netlify)*
+
+### ✨ Fonctionnalités du module
+Intégré à l'onglet **🔍 Info ?** et relié à toutes les interfaces de l'application :
+1. **Analyse de n'importe quel texte libre :** l'utilisateur colle un article, un post social, une rumeur ou une alerte ; le module repère les indices, calcule la fiabilité et affiche ce qui reste incertain.
+2. **Vérification en un clic depuis les autres écrans :** bouton **`🔍 Vérifier la fiabilité`** dans les fiches `i` du **Cockpit** (20 indicateurs réels, estimés ou simulés), sur les réponses de l'**Assistant** et bouton **`🔍 Vérifier`** sur chaque ligne du journal du **QG** — chaque clic ouvre directement l'onglet **Info ?** avec l'analyse complète.
+3. **3 exemples de démonstration :**
+   - **1. Info fiable :** bulletin scientifique sourcé, daté et nuancé (I.D.E.E. / OMS / Open-Meteo).
+   - **2. Info trompeuse (intox) :** alerte virale alarmiste avec chiffres impossibles (`120 %`, `78 °C` à l'ombre), sophisme et conseil dangereux.
+   - **3. Cas difficile à vérifier :** annonce technique au ton calme mais avec source anonyme (« un ingénieur ») et sans référence vérifiable.
+4. **Surlignage des indices dans le texte** (vert = rigueur/source/nuance, rouge = alerte/exagération/anomalie, jaune = à vérifier).
+5. **Aide à l'esprit critique :** section *« Ce qui reste incertain »*, questions réflexes générées dynamiquement et transmission possible du rapport au journal du **QG**.
+
+### 🧮 Méthodes mathématiques et IA utilisées
+- **Score multicritères pondéré :**  
+  `F = 0,30 · S_sources + 0,25 · S_ton + 0,20 · S_logique + 0,25 · S_IA`
+- **IA embarquée (Classifieur Bayésien Naïf Multinomial) :**  
+  Environ 70 traits lexicaux et rhétoriques en français ; chaque trait `w` détecté apporte un rapport de vraisemblance logarithmique `LLR(w) = ln(P(w | Fiable) / P(w | Intox))` avec lissage de Laplace (`α = 1`). La probabilité a posteriori `P(Fiable | texte)` est calculée via la sigmoïde logistique sur la somme des LLR, en affichant les mots contributifs.
+- **Option IA générative (facultative) :** possibilité de renseigner localement une clé API Google Gemini pour extraire les affirmations clés et zones d'ombre sans exposer de secret dans le dépôt.
+- **Logique & croisement réel :** détection de bornes mathématiques impossibles (`> 100 %` hors hausses), de températures irréalistes et comparaison avec la météo réelle **Open-Meteo** déjà chargée dans le Cockpit.
+- **Calcul explicite de l'incertitude `U ∈ [8 %, 95 %]` :** combine la taille de l'échantillon (nombre de mots), la présence de données simulées ou estimées, l'absence de preuves externes vérifiables et l'écart-type `σ` entre les 4 sous-scores.
+
+### ⚠️ Limites du résultat
+- **Pas de vérification factuelle sur tout le web en temps réel :** hors données Open-Meteo locales (ou LLM optionnel), le module évalue la **qualité épistémique et la cohérence interne** du texte sans vérifier l'existence réelle d'une URL ou d'une étude externe.
+- **Sensibilité à l'ironie et au contexte implicite :** une citation sarcastique peut déclencher des marqueurs sensationnalistes.
+- **Outil d'aide à l'esprit critique :** le score oriente l'analyse et met en évidence les zones d'ombre, mais ne remplace pas le jugement humain ni le recoupement de sources primaires.
 
 ## 🛠️ Technologies
 

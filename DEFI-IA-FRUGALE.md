@@ -81,42 +81,70 @@ Avantages : **25 Ko**, **instantané**, **hors ligne**, **explicable** (on affic
 | Carte | ⚠️ partiel | Les morceaux de carte déjà vus restent en cache. |
 | Dictée vocale | ❌ souvent | Selon le navigateur, la reconnaissance vocale passe par internet : on peut toujours taper. |
 
-## 6. Mesures
+## 6. Mesures (refaites le 4 décembre 2026, version finale)
 
 **Environnement de test** : navigateur Chromium 158 (moteur de Chrome), écran simulé de téléphone 390 × 844,
 machine virtuelle Linux, 2 cœurs Intel Xeon 2,1 GHz, 8 Go de mémoire. Application servie en local (`python -m http.server`).
+La machine de test n'a pas accès à internet : la phase « avec internet » utilise une réponse Open-Meteo enregistrée,
+servie comme si elle venait du réseau. La phase « hors connexion » coupe le serveur **et** le réseau du navigateur.
 
 | Mesure | Valeur |
 |---|---|
-| Taille de la base de connaissances (`connaissances.js`) | **27,8 Ko** (9,9 Ko compressé) |
-| Taille du moteur de l'assistant (`assistant.js`) | 21,3 Ko (7,6 Ko compressé) |
-| Taille de toute l'application (8 fichiers) | **240 Ko** (67 Ko compressé) |
-| Construction de l'index au démarrage | **3 à 5 ms** |
-| Vocabulaire indexé | 455 racines |
-| Temps de réponse moyen (2 000 questions) | **0,024 ms** (moteur seul) ; 0,2 à 1 ms dans la page |
-| Mémoire de l'index | environ 1 Mo |
+| Taille de la base de connaissances (`connaissances.js`) | **27,2 Ko** (9,7 Ko compressé) |
+| Taille du moteur de l'assistant (`assistant.js`) | 20,8 Ko (7,4 Ko compressé) |
+| Taille du croupier « Vrai ou Bluff ? » (`casino.js`, voir section 7) | 21,2 Ko (7,4 Ko compressé) |
+| Taille de toute l'application (18 fichiers, dessins compris) | **481 Ko** (138 Ko compressé) |
+| Construction de l'index au démarrage | **7 ms** |
+| Vocabulaire indexé | 455 racines, 22 fiches |
+| Temps de réponse moyen de l'assistant (2 000 questions) | **0,018 ms** |
+| Temps de choix d'une carte par le croupier (2 000 tirages) | **0,011 ms** |
 | Mémoire JavaScript de toute la page | environ 9,5 Mo |
-| Rechargement de la page **hors ligne** | **0,06 s** (5 fichiers sur 5 servis depuis le téléphone, 224 Ko de réseau économisés) |
-| Requêtes réseau par question | **0** |
+| Rechargement de la page **hors connexion** | **0,11 s** (14 fichiers sur 14 servis depuis le téléphone, 455 Ko de réseau économisés) |
+| Requêtes réseau par question | **0** (mesuré pendant la question) |
 
 L'onglet **Assistant → Frugalité** affiche ces mesures en direct sur l'appareil utilisé.
 
-## 7. Démonstration (scénario)
+## 7. Une 2ᵉ IA frugale : le croupier « Vrai ou Bluff ? » (onglet Jeux)
+
+Pour faire **réviser** les bons réflexes, et pas seulement répondre aux questions : le serpent-croupier affirme une règle
+de survie, l'explorateur mise des jetons (sans valeur réelle) sur « Vrai » ou « Bluff ! ». 48 cartes, chacune reliée à une
+fiche de la base de connaissances (même source vérifiable). L'IA, **sans réseau et explicable** :
+
+- lit le cockpit avec les mêmes règles que l'assistant : un thème lié à une case rouge sort 6 fois plus souvent ;
+- estime la maîtrise de chaque thème (règle de Laplace : (bonnes + 1) / (total + 2)) et repose les thèmes mal connus ;
+- adapte son taux de bluff aux habitudes du joueur ;
+- affiche toujours « Pourquoi cette carte ? » et renvoie vers la fiche qui explique la réponse.
+
+Les statistiques restent dans le téléphone (`localStorage`), rien n'est envoyé.
+
+## 8. Démonstration (scénario et captures)
 
 **Situation** : l'explorateur est en sortie, sans réseau, et se fait mordre par un serpent.
 
-1. **Avec internet** : ouvrir l'appli (adresse GitHub Pages ou serveur local). Le cockpit charge la météo réelle.
-   Dans **Assistant**, la partie « Pour maintenant » propose déjà « Coup de soleil et UV » car la case UV est rouge.
-2. **Couper le réseau** : outils de développement (F12) → onglet **Network** → **Offline** (ou mode avion sur le téléphone). Recharger la page : **elle s'ouvre quand même**.
+1. **Avec internet** : ouvrir l'appli (adresse GitHub Pages ou serveur local). Le cockpit charge la météo.
+   Dans **Assistant**, la partie « Pour maintenant » propose déjà des fiches selon les cases orange ou rouges.
+2. **Couper le réseau** : outils de développement (F12) → onglet **Network** → **Offline** (ou mode avion sur le téléphone). Recharger la page : **elle s'ouvre quand même**, avec la dernière météo reçue et son heure.
 3. Taper « *j'ai été mordu par un serpent* » → fiche **Morsure de serpent**, confiance élevée, étapes, « À ne pas faire », source OMS, bouton **SOS**.
 4. Appuyer sur **Lire à voix haute** : la fiche est lue, toujours hors ligne.
 5. Taper « *serpnet morssure* » (fautes) → la bonne fiche, mais **confiance moyenne** et les corrections affichées.
 6. Taper « *I am lost* » → réponse **en anglais**.
 7. Taper « *recette de crêpes* » → **« Question non comprise »** : l'assistant n'invente pas.
-8. Appuyer sur **SOS** (onglet Outils) : le message part dans la file d'attente du QG (« en attente »).
-9. **Remettre le réseau** : les messages en attente partent, alertes en premier.
+8. Onglet **Jeux** : le croupier « Vrai ou Bluff ? » marche aussi hors ligne.
+9. Appuyer sur **SOS** (onglet Outils) : le message part dans la file d'attente du QG (« en attente »).
+10. **Remettre le réseau** : les messages en attente partent, alertes en premier.
 
-## 8. Reproduire et tester
+**Captures** (dossier `captures/`, prises automatiquement pendant le test ci-dessus) :
+
+| Avec internet | Hors connexion |
+|---|---|
+| ![Cockpit en ligne](captures/1-en-ligne-cockpit.png) | ![Cockpit hors ligne : dernière météo reçue, avec son heure](captures/3-hors-ligne-cockpit.png) |
+| ![Assistant en ligne](captures/2-en-ligne-assistant.png) | ![Assistant hors ligne : même réponse](captures/4-hors-ligne-assistant.png) |
+
+| Fautes de frappe (hors ligne) | Question hors sujet (hors ligne) | Croupier (hors ligne) |
+|---|---|---|
+| ![Confiance moyenne et corrections](captures/5-hors-ligne-fautes.png) | ![Question non comprise](captures/6-hors-ligne-non-comprise.png) | ![Vrai ou Bluff hors ligne](captures/7-hors-ligne-croupier.png) |
+
+## 9. Reproduire et tester
 
 ```bash
 git clone https://github.com/camilleluc199/NuitDel-info.git
@@ -140,7 +168,7 @@ Le plus simple sur téléphone : **GitHub Pages** (Settings → Pages → branch
 | I was bitten by a snake | Snake bite (en anglais) | élevée |
 | quelle est la capitale de la France | — | « Question non comprise » |
 
-## 9. Limites et pistes
+## 10. Limites et pistes
 
 - La base contient 22 fiches : elle se complète facilement (un objet par fiche dans `connaissances.js`).
 - Le moteur comprend les mots, pas les phrases complexes ni les négations (« je n'ai **pas** été mordu »).

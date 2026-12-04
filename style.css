@@ -993,3 +993,284 @@ nav button { font-size: 11px; }        /* 7 onglets : un peu plus petit pour que
 .vb-strategie { font-size: 13px; color: #ccc; }
 .vb-details { margin: 8px 4px; }
 .vb-details summary { cursor: pointer; font-weight: bold; padding: 6px 0; }
+
+/* ===== Réglages de la mascotte (mascotte.js) ===== */
+.bouton-mascotte {
+  position: fixed;
+  top: 12px;
+  right: 74px;                 /* à gauche du micro */
+  z-index: 2000;
+  width: 54px;
+  height: 54px;
+  padding: 2px;
+  margin: 0;
+  border-radius: 50%;
+  border: 3px solid #6fd04f;
+  background: #222;
+  cursor: pointer;
+}
+.bouton-mascotte svg { width: 100%; height: 100%; }
+.bouton-mascotte[data-niveau="0"] { border-color: #777; opacity: 0.7; }  /* muette : grisé */
+.bouton-mascotte[data-niveau="3"] { border-color: #ffd23f; }            /* mode Clippy : doré */
+.onglet > h1 { margin-right: 130px; }   /* le titre laisse la place au serpent et au micro */
+.reglage-titre { color: #111; text-align: center; margin: 4px 0 10px; }
+.reglage-label { display: block; color: #111; font-weight: bold; text-align: center; }
+#mascotte-niveau { width: 100%; margin: 10px 0 2px; accent-color: #2e8b2e; height: 30px; }
+.reglage-legende { display: flex; justify-content: space-between; color: #333; font-size: 13px; }
+.reglage-desc { color: #111; min-height: 60px; text-align: center; margin: 10px 0; }
+.reglage-option { display: block; color: #111; margin: 8px 0; }
+.reglage-note { color: #444; }
+
+/* la bulle de la mascotte : texte + boutons */
+.notif-corps { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.notif-boutons { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.notif-action, .notif-moins {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.notif-action { background: #6fd04f; color: #111; border: 2px solid #1f6b22; font-weight: bold; }
+.notif-moins { background: transparent; color: #ddd; border: 1px solid #888; }
+.notif-action.cache { display: none; }
+
+/* mascotte réduite : plus de dessins, mais le texte des bulles reste */
+body.mascotte-reduite .notif-serpent,
+body.mascotte-reduite .titre-serpent,
+body.mascotte-reduite .serpent-separateur,
+body.mascotte-reduite .popup-dessin { display: none; }
+body.mascotte-reduite .popup-carte .pour-lecteur {
+  position: static; width: auto; height: auto; clip: auto;
+  color: #111; font-size: 20px; font-weight: bold; text-align: center; margin: 14px 0;
+}
+
+/* ===== Module « Info ou Intox ? » (défi A2TS, ajouté par Nathan) ===== */
+
+/* ========================================================= */
+/* MODULE "INFO OU INTOX ?" (Défi A2TS - Maths & IA)         */
+/* ========================================================= */
+.forme-hexagone {
+  width: 28px;
+  height: 26px;
+  background: var(--couleur);
+  clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0% 50%);
+}
+nav button {
+  font-size: 11px;
+}
+
+.info-provenance {
+  margin: 0 0 10px 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(77, 163, 255, 0.18);
+  border: 1px solid #4da3ff;
+  font-size: 14px;
+  color: #cfe8ff;
+}
+
+.qg-verif-btn {
+  margin-left: 6px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+#texte-info {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: 18px;
+  line-height: 1.4;
+  padding: 10px;
+  border-radius: 10px;
+  border: 2px solid #888;
+  background: rgba(0, 0, 0, 0.35);
+  color: white;
+  resize: vertical;
+}
+#texte-info:focus {
+  outline: none;
+  border-color: #4da3ff;
+}
+
+.info-demos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.info-demo-btn {
+  flex: 1 1 140px;
+  padding: 8px 10px;
+  font-size: 15px;
+}
+
+.info-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.info-btn-principal {
+  flex: 1 1 220px;
+  margin: 0;
+  background: #1e4d2b;
+  border-color: #3a8f4f;
+}
+
+.info-details-llm {
+  margin-top: 12px;
+  padding: 8px 10px;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid #666;
+  border-radius: 10px;
+  font-size: 15px;
+}
+.info-details-llm summary {
+  cursor: pointer;
+  color: #ddd;
+}
+.info-details-llm input {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 6px 0;
+  padding: 6px 8px;
+  font-size: 16px;
+  background: #111;
+  color: white;
+  border: 1px solid #666;
+  border-radius: 6px;
+}
+
+.info-jauges {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.info-jauge-label {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 17px;
+  margin-bottom: 4px;
+}
+.info-barre-grande {
+  height: 14px;
+  border-radius: 7px;
+  width: 100%;
+}
+.info-barre-grande .j-rempli {
+  height: 14px;
+  border-radius: 7px;
+  transition: width 0.35s ease;
+}
+
+.info-legende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.badge-indice {
+  font-size: 13px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-weight: bold;
+}
+.badge-indice.pos, .hl-pos {
+  background: rgba(46, 160, 67, 0.28);
+  border-bottom: 2px solid #3fb950;
+  color: #b7f5c2;
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+.badge-indice.neg, .hl-neg {
+  background: rgba(248, 81, 73, 0.28);
+  border-bottom: 2px solid #f85149;
+  color: #ffc1be;
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+.badge-indice.neu, .hl-neu {
+  background: rgba(210, 153, 34, 0.28);
+  border-bottom: 2px solid #d29922;
+  color: #fce2a6;
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
+.info-texte-annote {
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid #666;
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 17px;
+  line-height: 1.55;
+  margin-bottom: 10px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.info-formule {
+  font-family: monospace;
+  font-size: 15px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid #666;
+  border-radius: 8px;
+  padding: 8px 10px;
+  color: #9cdcfe;
+  overflow-x: auto;
+}
+
+.info-bayes-mots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.bayes-tag {
+  font-size: 14px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid #666;
+  background: #222;
+}
+.bayes-tag.pos { border-color: #3fb950; color: #b7f5c2; }
+.bayes-tag.neg { border-color: #f85149; color: #ffc1be; }
+
+.info-llm-box {
+  margin-top: 10px;
+  padding: 10px;
+  border-left: 6px solid #4da3ff;
+  background: rgba(27, 36, 48, 0.85);
+  font-size: 16px;
+  border-radius: 6px;
+}
+
+.info-puces {
+  margin: 6px 0;
+  padding-left: 22px;
+  font-size: 17px;
+  line-height: 1.45;
+}
+.info-puces li {
+  margin: 6px 0;
+}
+
+.info-methode-boite h3 {
+  font-size: 19px;
+  color: #9cdcfe;
+  margin: 14px 0 6px 0;
+}
+.info-methode-boite p {
+  font-size: 16px;
+  line-height: 1.45;
+  margin: 6px 0;
+}
+
+/* le titre de l onglet Info ou Intox est long : un peu plus petit */
+#info-intox > h1 { font-size: 22px; line-height: 26px; }

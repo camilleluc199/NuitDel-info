@@ -25,7 +25,13 @@
     <!-- la mascotte (dessinée par app.js, avec un accessoire selon la situation) -->
     <span id="notif-serpent" class="notif-serpent"></span>
     <!-- le message, dans une bulle qui sort de la bouche du serpent -->
-    <span id="notif-texte" class="notif-texte"></span>
+    <div class="notif-corps">
+      <span id="notif-texte" class="notif-texte"></span>
+      <div class="notif-boutons">
+        <button id="notif-action" class="notif-action cache"></button>
+        <button class="notif-moins" onclick="mascotteMoinsSouvent()">Moins souvent</button>
+      </div>
+    </div>
     <button class="notif-fermer" onclick="fermerNotif()" aria-label="Fermer la notification">×</button>
   </div>
 
@@ -37,6 +43,26 @@
   </button>
 
   <!-- Bouton micro en haut à droite (sur tous les onglets) : l'assistant vocal -->
+  <!-- Petit serpent en haut à droite : les réglages de la mascotte (mascotte.js) -->
+  <button id="bouton-mascotte" class="bouton-mascotte" onclick="ouvrirReglageMascotte()" aria-label="Réglages de la mascotte"></button>
+
+  <div id="panneau-mascotte" class="popup-mascotte cache" role="dialog" aria-modal="true" aria-labelledby="mascotte-reglage-titre">
+    <div class="popup-carte popup-carte-sortie">
+      <button class="fenetre-fermer" onclick="fermerReglageMascotte()" aria-label="Fermer">✕</button>
+      <h2 id="mascotte-reglage-titre" class="reglage-titre">Ta mascotte</h2>
+      <label for="mascotte-niveau" class="reglage-label">Combien doit-elle parler ? <strong id="mascotte-niveau-nom"></strong></label>
+      <input type="range" id="mascotte-niveau" min="0" max="3" step="1" oninput="changerNiveauMascotte(this.value)">
+      <div class="reglage-legende" aria-hidden="true"><span>Muette</span><span>Discrète</span><span>Normale</span><span>Clippy</span></div>
+      <p id="mascotte-niveau-desc" class="reglage-desc" aria-live="polite"></p>
+      <label class="option reglage-option">
+        <input type="checkbox" id="mascotte-reduite" onchange="changerReduiteMascotte(this.checked)">
+        Réduire la mascotte (messages sans les dessins)
+      </label>
+      <p class="petit reglage-note">Pour ta sécurité, les urgences vitales (SOS, pouls dangereux, pas de réponse au test) s'affichent toujours. Ton choix est gardé dans le téléphone.</p>
+      <button class="bouton-demander soif-bouton bouton-sortie" onclick="fermerReglageMascotte()">OK</button>
+    </div>
+  </div>
+
   <button id="bouton-voix" class="bouton-voix" onclick="ecouterCommande()" aria-label="Assistant vocal : parler">
     <span class="micro" aria-hidden="true"></span>
   </button>
@@ -300,6 +326,7 @@
       <div id="r-contenu"></div>
       <p id="r-pourquoi" class="petit"></p>
       <p id="r-avertissement" class="petit centre"></p>
+      <button type="button" class="meteo-bouton" onclick="verifierAssistantDansInfo()">🔍 Vérifier la fiabilité dans Info ?</button>
     </section>
 
     <section class="bloc">
@@ -785,6 +812,135 @@
     </section>
   </section>
 
+  <!-- ========================================================= -->
+  <!-- ONGLET 7 : INFO OU INTOX ? (Défi A2TS - Maths & IA)        -->
+  <!-- ========================================================= -->
+  <section id="info-intox" class="onglet cache">
+    <h1>Info ou Intox ?</h1>
+
+    <section class="bloc">
+      <h2 class="bloc-titre">
+        <span id="verdict-info" class="pastille" role="img" aria-label="en attente"></span>Vérificateur
+      </h2>
+      <header class="meteo-entete">
+        <p class="meteo-grand-titre" id="titre-verdict-info">Colle un texte à vérifier</p>
+        <p class="meteo-lieu">
+          <span class="reel">IA BAYES + STATS</span>
+          <span id="badge-llm-actif" class="simule">LLM OPTIONNEL : OFF</span>
+        </p>
+        <p class="petit" id="resume-info">Colle n'importe quelle information ci-dessous, ou utilise un exemple de démo.</p>
+      </header>
+
+      <p id="provenance-info" class="info-provenance cache"></p>
+
+      <label for="texte-info">Colle n'importe quel texte à analyser :</label>
+      <textarea id="texte-info" rows="5" placeholder="Colle ici un article, un post social, une alerte météo/santé, une rumeur ou n'importe quelle affirmation à vérifier..."></textarea>
+
+      <div class="info-actions">
+        <button type="button" class="meteo-bouton info-btn-principal" onclick="lancerAnalyseInfo()">🔍 Analyser la fiabilité</button>
+        <button type="button" class="mini-bouton" onclick="effacerAnalyseInfo()">🗑️ Effacer</button>
+        <button type="button" class="mini-bouton" onclick="ouvrirFenetreMethode()">📐 Méthode &amp; Limites</button>
+      </div>
+
+      <p class="fenetre-soustitre" style="margin-top:12px;">🧪 OU TESTER AVEC LES 3 EXEMPLES DE DÉMONSTRATION</p>
+      <div class="info-demos">
+        <button type="button" class="mini-bouton info-demo-btn" onclick="chargerExempleInfo('fiable')">✅ 1. Info fiable</button>
+        <button type="button" class="mini-bouton info-demo-btn" onclick="chargerExempleInfo('intox')">❌ 2. Info trompeuse</button>
+        <button type="button" class="mini-bouton info-demo-btn" onclick="chargerExempleInfo('incertain')">❓ 3. Difficile à vérifier</button>
+      </div>
+
+      <details class="info-details-llm">
+        <summary>⚙️ Enrichir avec une IA générative (Gemini API, facultatif)</summary>
+        <p class="petit">Par défaut, le module fonctionne 100 % localement via notre classifieur Bayésien Naïf et l'analyse statistique/logique. Tu peux optionnellement ajouter une clé API Google Gemini (stockée uniquement dans ton navigateur).</p>
+        <label for="cle-gemini">Clé API Gemini (optionnelle) :</label>
+        <input type="password" id="cle-gemini" placeholder="AIza...">
+        <button type="button" class="mini-bouton" onclick="sauvegarderCleGemini()">💾 Enregistrer la clé</button>
+        <span id="statut-cle-gemini" class="petit"></span>
+      </details>
+    </section>
+
+    <!-- Résultats détaillés (cachés avant la première analyse) -->
+    <div id="resultats-info" class="cache">
+      <section class="bloc">
+        <h2 class="bloc-titre">Scores &amp; Incertitude</h2>
+        <div class="meteo-cadre">
+          <div class="info-jauges">
+            <div class="info-jauge-bloc">
+              <div class="info-jauge-label">
+                <span>Score de fiabilité : <strong id="score-global">--</strong> / 100</span>
+                <span id="intervalle-confiance" class="petit">--</span>
+              </div>
+              <div class="j-barre info-barre-grande">
+                <div id="barre-fiabilite" class="j-rempli"></div>
+              </div>
+            </div>
+            <div class="info-jauge-bloc">
+              <div class="info-jauge-label">
+                <span>Indice d'incertitude : <strong id="score-incertitude">--</strong> %</span>
+                <span id="niveau-incertitude" class="petit">--</span>
+              </div>
+              <div class="j-barre info-barre-grande">
+                <div id="barre-incertitude" class="j-rempli"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="meteo-ligne" style="margin-top:10px;">
+            <div id="case-src" class="meteo-mini">
+              <span class="mini-titre">Sources</span>
+              <span id="score-src" class="mini-valeur">--</span>
+              <span class="mini-unite">/ 100 (×0,30)</span>
+            </div>
+            <div id="case-ton" class="meteo-mini">
+              <span class="mini-titre">Ton / Biais</span>
+              <span id="score-ton" class="mini-valeur">--</span>
+              <span class="mini-unite">/ 100 (×0,25)</span>
+            </div>
+            <div id="case-log" class="meteo-mini">
+              <span class="mini-titre">Logique</span>
+              <span id="score-log" class="mini-valeur">--</span>
+              <span class="mini-unite">/ 100 (×0,20)</span>
+            </div>
+            <div id="case-ia" class="meteo-mini">
+              <span class="mini-titre">IA Bayes</span>
+              <span id="score-ia" class="mini-valeur">--</span>
+              <span class="mini-unite">/ 100 (×0,25)</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="bloc">
+        <h2 class="bloc-titre">Indices repérés</h2>
+        <div class="info-legende">
+          <span class="badge-indice pos">✅ Rigueur / Source</span>
+          <span class="badge-indice neg">⚠️ Alerte / Exagération</span>
+          <span class="badge-indice neu">❓ À vérifier</span>
+        </div>
+        <div id="texte-annote" class="info-texte-annote"></div>
+        <ul id="liste-indices" class="fenetre-jours"></ul>
+      </section>
+
+      <section class="bloc">
+        <h2 class="bloc-titre">Maths &amp; IA</h2>
+        <p id="formule-detail" class="info-formule"></p>
+        <div id="bayes-mots" class="info-bayes-mots"></div>
+        <div id="llm-analyse-box" class="cache info-llm-box"></div>
+      </section>
+
+      <section class="bloc">
+        <h2 class="bloc-titre">Esprit critique</h2>
+        <p class="fenetre-soustitre">🌫️ CE QUI RESTE INCERTAIN</p>
+        <ul id="liste-incertitudes" class="info-puces"></ul>
+
+        <p class="fenetre-soustitre" style="margin-top:14px;">🧠 QUESTIONS RÉFLEXES À SE POSER</p>
+        <ul id="liste-questions" class="info-puces"></ul>
+
+        <button type="button" class="meteo-bouton" onclick="envoyerRapportInfoQG()">📡 Transmettre cette analyse au QG</button>
+      </section>
+    </div>
+  </section>
+
   <!-- Écran plein (lampe ou SOS) : on le touche pour l'éteindre -->
   <div id="ecran-plein" class="ecran-plein cache" role="button" tabindex="0" onclick="eteindreEcran()" aria-label="Toucher pour éteindre">
     <p id="ecran-plein-texte">Toucher pour éteindre</p>
@@ -922,6 +1078,49 @@
       <h3 class="case-rubrique">Historique</h3>
       <p id="case-historique-note" class="petit"></p>
       <ul id="case-historique" class="fenetre-jours"></ul>
+
+      <button type="button" class="meteo-bouton" onclick="verifierFicheDansInfo()">🔍 Vérifier la fiabilité de cette info</button>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- FENÊTRE "MÉTHODE, MATHS & LIMITES" (Défi Info ou Intox)   -->
+  <!-- ========================================================= -->
+  <div id="fenetre-methode" class="fenetre cache" role="dialog" aria-modal="true" aria-labelledby="methode-titre">
+    <header class="fenetre-entete">
+      <button id="methode-fermer" class="fenetre-fermer" onclick="fermerFenetreMethode()" aria-label="Fermer la fenêtre">✕</button>
+      <h2 id="methode-titre" class="fenetre-lieu">📐 Méthode, Maths &amp; Limites</h2>
+      <p class="fenetre-actuel">Transparence du module « Info ou Intox ? »</p>
+    </header>
+
+    <div class="fenetre-boite info-methode-boite">
+      <h3>1. Score multicritères pondéré</h3>
+      <p>La fiabilité estimée <code>F ∈ [0, 100]</code> combine quatre critères indépendants :</p>
+      <p class="info-formule">F = 0,30 · S_sources + 0,25 · S_ton + 0,20 · S_logique + 0,25 · S_IA</p>
+      <ul class="info-puces">
+        <li><strong>Sources (30 %) :</strong> présence d'organismes reconnus, URL, dates, études, citations, données chiffrées vs sources anonymes ou simulées.</li>
+        <li><strong>Ton &amp; Biais (25 %) :</strong> équilibre entre vocabulaire nuancé et signaux rhétoriques (mots absolus, urgence artificielle, majuscules, ponctuation émotionnelle).</li>
+        <li><strong>Logique &amp; Terrain (20 %) :</strong> détection d'impossibilités mathématiques (ex. &gt; 100 % hors hausses), de températures irréalistes, de sophismes et <em>croisement avec la météo réelle Open-Meteo du Cockpit</em>.</li>
+        <li><strong>IA Bayésienne (25 %) :</strong> classifieur probabiliste Naïf Bayésien sur ~70 traits lexicaux français (Log-Likelihood Ratio), enrichissable par LLM.</li>
+      </ul>
+
+      <h3>2. Modèle Bayésien Naïf (IA explicable)</h3>
+      <p>Chaque indice lexical <code>w</code> apporte un rapport de vraisemblance logarithmique <code>LLR(w) = ln(P(w|Fiable) / P(w|Intox))</code> avec lissage de Laplace. La probabilité a posteriori est obtenue par sigmoïde logistique : <code>P(Fiable|texte) = 1 / (1 + exp(-Σ LLR))</code>.</p>
+
+      <h3>3. Indice d'incertitude U</h3>
+      <p>Un score ne suffit pas : l'incertitude <code>U ∈ [8 %, 95 %]</code> augmente quand :</p>
+      <ul class="info-puces">
+        <li>le texte est trop court (faible taille d'échantillon statistique) ;</li>
+        <li>aucune preuve externe vérifiable (source/lien/date) n'est présente, ou la donnée vient d'une simulation/estimation ;</li>
+        <li>les 4 critères divergent fortement (écart-type σ élevé entre les sous-scores).</li>
+      </ul>
+
+      <h3>4. Limites honnêtes du résultat</h3>
+      <ul class="info-puces">
+        <li><strong>Pas de fact-checking web en temps réel :</strong> hors option LLM ou météo Open-Meteo, le module ne vérifie pas si une étude citée existe réellement dans une base externe.</li>
+        <li><strong>Sensibilité à l'ironie et au contexte implicite :</strong> une citation ironique peut contenir des mots sensationnalistes sans être une intox.</li>
+        <li><strong>Aide à la décision, pas arbitre absolu :</strong> le verdict final appartient toujours à l'esprit critique humain.</li>
+      </ul>
     </div>
   </div>
 
@@ -992,13 +1191,16 @@
     <button data-onglet="sortie" onclick="afficherOnglet('sortie')"><span class="forme forme-triangle" style="--couleur:orange"></span><br>Sortie</button>
     <button data-onglet="vigilance" onclick="afficherOnglet('vigilance')"><span class="forme forme-losange" style="--couleur:#c77dff"></span><br>Vigilance</button>
     <button data-onglet="jeux" onclick="afficherOnglet('jeux')"><span class="forme forme-carre" style="--couleur:#c77dff"></span><br>Jeux</button>
+    <button data-onglet="info-intox" onclick="afficherOnglet('info-intox')"><span class="forme forme-hexagone" style="--couleur:#ff7eb6"></span><br>Info ?</button>
     <button data-onglet="outils" onclick="afficherOnglet('outils')"><span class="forme forme-ovale" style="--couleur:#f4c430"></span><br>Outils</button>
   </nav>
 
   <script src="connaissances.js"></script> <!-- les fiches de l'assistant -->
+  <script src="mascotte.js"></script>       <!-- la mascotte : niveau de parole, réglages, réactions -->
   <script src="app.js"></script>
   <script src="assistant.js"></script>      <!-- l'assistant de survie (IA frugale) -->
   <script src="voix.js"></script>
-  <script src="casino.js"></script>         <!-- « Vrai ou Bluff ? » : le croupier IA et les jetons -->           <!-- l'assistant vocal (commandes parlées) -->
+  <script src="casino.js"></script>         <!-- « Vrai ou Bluff ? » : le croupier IA et les jetons -->
+  <script src="info-intox.js"></script>     <!-- module Info ou Intox (Défi A2TS) -->           <!-- l'assistant vocal (commandes parlées) -->
 </body>
 </html>
