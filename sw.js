@@ -4,7 +4,7 @@
 //  (le navigateur l'installe au premier passage sur le site)
 // =============================================================
 
-const VERSION = "cockpit-v7";   // changer ce nom force la mise à jour du cache
+const VERSION = "cockpit-v11";   // changer ce nom force la mise à jour du cache
 
 // les fichiers de l'appli, enregistrés dès l'installation
 const FICHIERS = [
@@ -20,7 +20,7 @@ const FICHIERS = [
   "mascotte.svg",
   "mascotte-soif.svg",
   "mascotte-pouls.svg",
-  "mascotte-cartes.svg",
+  "mascotte-cartes.svg?v=2",   // ?v=2 : force le nouveau dessin (brelan d’as et deux rois)
   "mascotte-gagne.svg",
   "serpent-long.svg",
 ];
