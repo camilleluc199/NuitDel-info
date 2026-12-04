@@ -26,7 +26,7 @@ servir le dossier comme un site : `python -m http.server 8000` puis `http://loca
 | 🧠 **Vigilance** | Test de réflexe, historique, détection d'une baisse, test automatique, alerte si pas de réponse |
 | 📡 **QG** | Petit rond en haut à gauche de chaque onglet, avec un badge pour les alertes non vues. Messagerie pour laisser des notes au QG (messages rapides, brouillon gardé, envoi différé sans réseau). Journal de tout ce qui est envoyé au QG, file d'attente hors ligne (les messages partent au retour du réseau, les alertes en premier), boutons de démo (orage, chaleur, serpent, tempête de sable) |
 | 🧰 **Outils** | Boussole avec flèches vers le camp et l'hélisurface, direction écrite en toutes lettres, coucher du soleil calculé hors ligne, SOS en morse (écran, vibration, son, position au QG), lampe |
-| 🔍 **Info ?** | **Défi A2TS — Info ou intox ?** Estimation de fiabilité sur tout texte libre (ou directement depuis les fiches du Cockpit, le QG et l'Assistant) par maths explicables, IA bayésienne et esprit critique |
+| 🔍 **Rumeur ou réalité ?** (dans Outils) | **Défi A2TS — Info ou intox ?** Vérifier un message radio, une rumeur ou une alerte avant d'agir (aussi depuis les fiches du Cockpit, le QG et l'Assistant) : maths explicables, IA bayésienne, comparaison avec la vraie météo |
 
 Chaque onglet suit la même présentation : de grands rectangles en dégradé de gris, un titre
 encadré avec une pastille de verdict (vert / orange / rouge), un conseil en une phrase,
@@ -178,13 +178,13 @@ du réseau. « Je vais bien : annuler le SOS » prévient le QG. Les autres aler
 - **Site déployé (GitHub Pages) :** `https://camilleluc199.github.io/NuitDel-info/` *(à activer dans Settings → Pages → branche `main`, ou remplacer par votre URL Vercel/Netlify)*
 
 ### ✨ Fonctionnalités du module
-Intégré à l'onglet **🔍 Info ?** et relié à toutes les interfaces de l'application :
-1. **Analyse de n'importe quel texte libre :** l'utilisateur colle un article, un post social, une rumeur ou une alerte ; le module repère les indices, calcule la fiabilité et affiche ce qui reste incertain.
-2. **Vérification en un clic depuis les autres écrans :** bouton **`🔍 Vérifier la fiabilité`** dans les fiches `i` du **Cockpit** (20 indicateurs réels, estimés ou simulés), sur les réponses de l'**Assistant** et bouton **`🔍 Vérifier`** sur chaque ligne du journal du **QG** — chaque clic ouvre directement l'onglet **Info ?** avec l'analyse complète.
-3. **3 exemples de démonstration :**
-   - **1. Info fiable :** bulletin scientifique sourcé, daté et nuancé (I.D.E.E. / OMS / Open-Meteo).
-   - **2. Info trompeuse (intox) :** alerte virale alarmiste avec chiffres impossibles (`120 %`, `78 °C` à l'ombre), sophisme et conseil dangereux.
-   - **3. Cas difficile à vérifier :** annonce technique au ton calme mais avec source anonyme (« un ingénieur ») et sans référence vérifiable.
+Rangé dans l'onglet **Outils** (bloc « Rumeur ? », bouton « Rumeur ou réalité ? »), car un explorateur reçoit des messages radio, des rumeurs et des alertes qu'il doit vérifier avant d'agir. Relié à toutes les interfaces de l'application :
+1. **Analyse d'un message reçu :** l'explorateur colle ou tape un message radio, une rumeur ou une alerte ; le module repère les indices, calcule la fiabilité et affiche ce qui reste incertain.
+2. **Vérification en un clic depuis les autres écrans :** bouton **`🔍 Vérifier la fiabilité`** dans les fiches `i` du **Cockpit** (20 indicateurs réels, estimés ou simulés), sur les réponses de l'**Assistant** et bouton **`🔍 Vérifier`** sur chaque ligne du journal du **QG** — chaque clic ouvre directement « Rumeur ou réalité ? » avec l'analyse complète.
+3. **3 messages du terrain pour la démonstration :**
+   - **1. Message radio du QG (fiable) :** tempête de sable annoncée, sourcée (station du camp, Open-Meteo), datée et nuancée.
+   - **2. Rumeur alarmiste (intox) :** source secrète, chiffres impossibles (`120 %`, `78 °C` à l'ombre, démenti par la vraie météo), sophisme et conseil dangereux (aspirer le venin).
+   - **3. Rumeur à vérifier :** un point d'eau rempli, au ton calme mais rapporté par « un guide croisé hier », sans preuve vérifiable.
 4. **Surlignage des indices dans le texte** (vert = rigueur/source/nuance, rouge = alerte/exagération/anomalie, jaune = à vérifier).
 5. **Aide à l'esprit critique :** section *« Ce qui reste incertain »*, questions réflexes générées dynamiquement et transmission possible du rapport au journal du **QG**.
 

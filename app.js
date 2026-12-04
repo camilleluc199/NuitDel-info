@@ -18,7 +18,8 @@ function afficherOnglet(nom) {
 
   // on allume le bouton de l'onglet choisi dans la barre du bas
   for (const b of document.querySelectorAll("nav button")) {
-    b.classList.toggle("actif", b.dataset.onglet === nom);
+    // "Rumeur ou réalité ?" est rangé dans les Outils : on allume le bouton Outils
+    b.classList.toggle("actif", b.dataset.onglet === (nom === "info-intox" ? "outils" : nom));
   }
   window.scrollTo(0, 0);
   if (nom === "outils") majOutils();

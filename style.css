@@ -1273,4 +1273,5 @@ nav button {
 }
 
 /* le titre de l onglet Info ou Intox est long : un peu plus petit */
-#info-intox > h1 { font-size: 22px; line-height: 26px; }
+#info-intox > h1 { font-size: 24px; line-height: 28px; }
+.info-retour { margin: -6px 0 12px; }

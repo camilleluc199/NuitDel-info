@@ -326,7 +326,7 @@
       <div id="r-contenu"></div>
       <p id="r-pourquoi" class="petit"></p>
       <p id="r-avertissement" class="petit centre"></p>
-      <button type="button" class="meteo-bouton" onclick="verifierAssistantDansInfo()">🔍 Vérifier la fiabilité dans Info ?</button>
+      <button type="button" class="meteo-bouton" onclick="verifierAssistantDansInfo()">Vérifier cette réponse (rumeur ou réalité ?)</button>
     </section>
 
     <section class="bloc">
@@ -810,51 +810,58 @@
       <p class="petit centre">L'écran clignote en morse, le téléphone vibre et bipe, et ta position part au QG.</p>
       <button class="meteo-bouton" onclick="allumerLampe()">Lampe (écran blanc)</button>
     </section>
+    <!-- Rumeur ou réalité ? : vérifier une alerte reçue (module info-intox.js) -->
+    <section class="bloc">
+      <h2 class="bloc-titre">Rumeur ?</h2>
+      <p class="petit centre">Un message radio, une rumeur au camp, une alerte transmise : avant d'agir, vérifie si c'est une rumeur ou la réalité. L'appli compare aussi avec la vraie météo du cockpit.</p>
+      <button class="meteo-bouton" onclick="afficherOnglet('info-intox')">Rumeur ou réalité ? Vérifier un message</button>
+    </section>
   </section>
 
   <!-- ========================================================= -->
   <!-- ONGLET 7 : INFO OU INTOX ? (Défi A2TS - Maths & IA)        -->
   <!-- ========================================================= -->
   <section id="info-intox" class="onglet cache">
-    <h1>Info ou Intox ?</h1>
+    <h1>Rumeur ?</h1>
+    <button type="button" class="meteo-bouton info-retour" onclick="afficherOnglet('outils')">Retour aux outils</button>
 
     <section class="bloc">
       <h2 class="bloc-titre">
-        <span id="verdict-info" class="pastille" role="img" aria-label="en attente"></span>Vérificateur
+        <span id="verdict-info" class="pastille" role="img" aria-label="en attente"></span>Vérifier
       </h2>
       <header class="meteo-entete">
-        <p class="meteo-grand-titre" id="titre-verdict-info">Colle un texte à vérifier</p>
+        <p class="meteo-grand-titre" id="titre-verdict-info">Un message à vérifier ?</p>
         <p class="meteo-lieu">
           <span class="reel">IA BAYES + STATS</span>
           <span id="badge-llm-actif" class="simule">LLM OPTIONNEL : OFF</span>
         </p>
-        <p class="petit" id="resume-info">Colle n'importe quelle information ci-dessous, ou utilise un exemple de démo.</p>
+        <p class="petit" id="resume-info">Un message radio, une rumeur entendue au camp, une alerte transmise par quelqu'un : avant d'agir, vérifie si c'est fiable.</p>
       </header>
 
       <p id="provenance-info" class="info-provenance cache"></p>
 
-      <label for="texte-info">Colle n'importe quel texte à analyser :</label>
-      <textarea id="texte-info" rows="5" placeholder="Colle ici un article, un post social, une alerte météo/santé, une rumeur ou n'importe quelle affirmation à vérifier..."></textarea>
+      <label for="texte-info">Colle ou tape le message à vérifier :</label>
+      <textarea id="texte-info" rows="5" placeholder="Ex : « Il paraît qu'il va faire 60 °C cet après-midi… »"></textarea>
 
       <div class="info-actions">
-        <button type="button" class="meteo-bouton info-btn-principal" onclick="lancerAnalyseInfo()">🔍 Analyser la fiabilité</button>
-        <button type="button" class="mini-bouton" onclick="effacerAnalyseInfo()">🗑️ Effacer</button>
-        <button type="button" class="mini-bouton" onclick="ouvrirFenetreMethode()">📐 Méthode &amp; Limites</button>
+        <button type="button" class="meteo-bouton info-btn-principal" onclick="lancerAnalyseInfo()">Analyser la fiabilité</button>
+        <button type="button" class="mini-bouton" onclick="effacerAnalyseInfo()">Effacer</button>
+        <button type="button" class="mini-bouton" onclick="ouvrirFenetreMethode()">Méthode &amp; limites</button>
       </div>
 
-      <p class="fenetre-soustitre" style="margin-top:12px;">🧪 OU TESTER AVEC LES 3 EXEMPLES DE DÉMONSTRATION</p>
+      <p class="fenetre-soustitre" style="margin-top:12px;">OU ESSAYER AVEC 3 MESSAGES DU TERRAIN</p>
       <div class="info-demos">
-        <button type="button" class="mini-bouton info-demo-btn" onclick="chargerExempleInfo('fiable')">✅ 1. Info fiable</button>
-        <button type="button" class="mini-bouton info-demo-btn" onclick="chargerExempleInfo('intox')">❌ 2. Info trompeuse</button>
-        <button type="button" class="mini-bouton info-demo-btn" onclick="chargerExempleInfo('incertain')">❓ 3. Difficile à vérifier</button>
+        <button type="button" class="mini-bouton info-demo-btn" onclick="chargerExempleInfo('fiable')">1. Message radio du QG</button>
+        <button type="button" class="mini-bouton info-demo-btn" onclick="chargerExempleInfo('intox')">2. Rumeur alarmiste</button>
+        <button type="button" class="mini-bouton info-demo-btn" onclick="chargerExempleInfo('incertain')">3. Rumeur à vérifier</button>
       </div>
 
       <details class="info-details-llm">
-        <summary>⚙️ Enrichir avec une IA générative (Gemini API, facultatif)</summary>
+        <summary>Enrichir avec une IA générative (Gemini API, facultatif)</summary>
         <p class="petit">Par défaut, le module fonctionne 100 % localement via notre classifieur Bayésien Naïf et l'analyse statistique/logique. Tu peux optionnellement ajouter une clé API Google Gemini (stockée uniquement dans ton navigateur).</p>
         <label for="cle-gemini">Clé API Gemini (optionnelle) :</label>
         <input type="password" id="cle-gemini" placeholder="AIza...">
-        <button type="button" class="mini-bouton" onclick="sauvegarderCleGemini()">💾 Enregistrer la clé</button>
+        <button type="button" class="mini-bouton" onclick="sauvegarderCleGemini()">Enregistrer la clé</button>
         <span id="statut-cle-gemini" class="petit"></span>
       </details>
     </section>
@@ -913,9 +920,9 @@
       <section class="bloc">
         <h2 class="bloc-titre">Indices repérés</h2>
         <div class="info-legende">
-          <span class="badge-indice pos">✅ Rigueur / Source</span>
-          <span class="badge-indice neg">⚠️ Alerte / Exagération</span>
-          <span class="badge-indice neu">❓ À vérifier</span>
+          <span class="badge-indice pos">Rigueur / source</span>
+          <span class="badge-indice neg">Alerte / exagération</span>
+          <span class="badge-indice neu">À vérifier</span>
         </div>
         <div id="texte-annote" class="info-texte-annote"></div>
         <ul id="liste-indices" class="fenetre-jours"></ul>
@@ -930,13 +937,13 @@
 
       <section class="bloc">
         <h2 class="bloc-titre">Esprit critique</h2>
-        <p class="fenetre-soustitre">🌫️ CE QUI RESTE INCERTAIN</p>
+        <p class="fenetre-soustitre">CE QUI RESTE INCERTAIN</p>
         <ul id="liste-incertitudes" class="info-puces"></ul>
 
-        <p class="fenetre-soustitre" style="margin-top:14px;">🧠 QUESTIONS RÉFLEXES À SE POSER</p>
+        <p class="fenetre-soustitre" style="margin-top:14px;">QUESTIONS RÉFLEXES À SE POSER</p>
         <ul id="liste-questions" class="info-puces"></ul>
 
-        <button type="button" class="meteo-bouton" onclick="envoyerRapportInfoQG()">📡 Transmettre cette analyse au QG</button>
+        <button type="button" class="meteo-bouton" onclick="envoyerRapportInfoQG()">Transmettre cette analyse au QG</button>
       </section>
     </div>
   </section>
@@ -1079,7 +1086,7 @@
       <p id="case-historique-note" class="petit"></p>
       <ul id="case-historique" class="fenetre-jours"></ul>
 
-      <button type="button" class="meteo-bouton" onclick="verifierFicheDansInfo()">🔍 Vérifier la fiabilité de cette info</button>
+      <button type="button" class="meteo-bouton" onclick="verifierFicheDansInfo()">Vérifier cette info (rumeur ou réalité ?)</button>
     </div>
   </div>
 
@@ -1089,7 +1096,7 @@
   <div id="fenetre-methode" class="fenetre cache" role="dialog" aria-modal="true" aria-labelledby="methode-titre">
     <header class="fenetre-entete">
       <button id="methode-fermer" class="fenetre-fermer" onclick="fermerFenetreMethode()" aria-label="Fermer la fenêtre">✕</button>
-      <h2 id="methode-titre" class="fenetre-lieu">📐 Méthode, Maths &amp; Limites</h2>
+      <h2 id="methode-titre" class="fenetre-lieu">Méthode, maths et limites</h2>
       <p class="fenetre-actuel">Transparence du module « Info ou Intox ? »</p>
     </header>
 
@@ -1191,7 +1198,6 @@
     <button data-onglet="sortie" onclick="afficherOnglet('sortie')"><span class="forme forme-triangle" style="--couleur:orange"></span><br>Sortie</button>
     <button data-onglet="vigilance" onclick="afficherOnglet('vigilance')"><span class="forme forme-losange" style="--couleur:#c77dff"></span><br>Vigilance</button>
     <button data-onglet="jeux" onclick="afficherOnglet('jeux')"><span class="forme forme-carre" style="--couleur:#c77dff"></span><br>Jeux</button>
-    <button data-onglet="info-intox" onclick="afficherOnglet('info-intox')"><span class="forme forme-hexagone" style="--couleur:#ff7eb6"></span><br>Info ?</button>
     <button data-onglet="outils" onclick="afficherOnglet('outils')"><span class="forme forme-ovale" style="--couleur:#f4c430"></span><br>Outils</button>
   </nav>
 

@@ -6,13 +6,14 @@
 //   - Toute info issue du Cockpit, du QG ou de l'Assistant de survie
 // =============================================================
 
+// Exemples du terrain : ce qu'un explorateur peut vraiment recevoir dans le désert
 const EXEMPLES_INFO = {
   fiable:
-    "Bulletin scientifique I.D.E.E. (15/12) : D'après les relevés météorologiques et les protocoles médicaux publiés par l'OMS, une exposition prolongée à plus de 45 °C sous faible hygrométrie (< 15 %) augmente significativement le risque de coup de chaleur. Selon l'étude de terrain (https://open-meteo.com), la prudence impose de reporter la sortie ou de prévoir au moins 6 L d'eau par jour, sous réserve d'une hydratation fractionnée.",
+    "Message radio du QG (4 décembre, 6 h 10) : selon les relevés de la station météo du camp et les prévisions Open-Meteo, une tempête de sable est probable cet après-midi, avec des rafales d'environ 60 km/h. Toutefois, l'heure exacte reste à confirmer. Par prudence, reporte la sortie prévue à 14 h et protège les panneaux solaires. Prochain point radio à 12 h.",
   intox:
-    "URGENCE ABSOLUE !! PARTAGEZ AVANT SUPPRESSION ! Des sources secrètes confirment qu'il fait actuellement 78°C à l'ombre dans le désert du Namib et que les gouvernements nous cachent la vérité ! Heureusement, une astuce miracle prouvée à 120% guérit instantanément tout coup de chaleur en 30 secondes : il suffit de boire 2 litres d'eau de mer glacée ! Tous les vrais experts le savent, personne n'a jamais prouvé le contraire !!",
+    "ALERTE MAXIMALE !! Faites circuler à tous les explorateurs ! Une source secrète au camp voisin confirme qu'il fera 78 °C à l'ombre cet après-midi et que le QG vous cache la vérité ! Astuce miracle prouvée à 120 % : contre une morsure de serpent, il suffit d'aspirer le venin, ça guérit instantanément ! Tout le monde sait que ça marche, personne n'a jamais prouvé le contraire !!",
   incertain:
-    "D'après un ingénieur ayant travaillé sur les missions désertiques, une nouvelle cellule photovoltaïque souple au graphène permettrait de doubler l'autonomie des robots d'exploration dès l'année prochaine. Le rendement observé atteindrait 42 % en conditions arides, ce qui réduirait de moitié le poids des batteries embarquées."
+    "D'après un guide croisé hier sur la piste nord, le point d'eau de la vallée sèche serait de nouveau rempli depuis la dernière pluie. On pourrait y remplir les gourdes, à une douzaine de kilomètres du camp, ce qui éviterait de porter 6 L d'eau pour la prochaine sortie."
 };
 
 // -------------------------------------------------------------
@@ -160,7 +161,7 @@ function afficherProvenanceInfo(provenance) {
   const el = document.getElementById("provenance-info");
   if (!el) return;
   if (provenance) {
-    el.textContent = "📥 Provenance : " + provenance + " (tu peux aussi modifier le texte librement)";
+    el.textContent = "Provenance : " + provenance + " (tu peux aussi modifier le texte librement)";
     el.classList.remove("cache");
   } else {
     el.textContent = "";
@@ -730,7 +731,7 @@ function genererIncertitudesEtQuestions(resSrc, resTon, resLog, resIA, synthese)
 async function appelerGeminiOptionnel(texte, cle) {
   const box = document.getElementById("llm-analyse-box");
   box.classList.remove("cache");
-  box.innerHTML = "⏳ Analyse complémentaire par Gemini en cours...";
+  box.innerHTML = "Analyse complémentaire par Gemini en cours...";
 
   const prompt =
     "Analyse la fiabilité du texte suivant en français. Réponds UNIQUEMENT en JSON valide avec les clés : " +
@@ -755,7 +756,7 @@ async function appelerGeminiOptionnel(texte, cle) {
     const brut = data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
     const json = JSON.parse(brut);
 
-    let html = "<strong>🤖 Complément IA générative (Gemini) :</strong><br>";
+    let html = "<strong>Complément IA générative (Gemini) :</strong><br>";
     if (json.synthese) html += "<p>" + echapperHtml(json.synthese) + "</p>";
     if (Array.isArray(json.affirmations_cles) && json.affirmations_cles.length > 0) {
       html += "<strong>Affirmations clés extraites :</strong><ul>" +
@@ -768,7 +769,7 @@ async function appelerGeminiOptionnel(texte, cle) {
     box.innerHTML = html;
   } catch (err) {
     box.innerHTML =
-      "⚠️ Appel Gemini indisponible (" + echapperHtml(err.message) +
+      "Appel Gemini indisponible (" + echapperHtml(err.message) +
       "). L'analyse mathématique et bayésienne locale reste 100 % active.";
   }
 }
@@ -832,8 +833,8 @@ function lancerAnalyseInfo(provenanceOptionnelle) {
   }
 
   majPastilleInfo(etat, titre);
-  document.getElementById("titre-verdict-info").textContent =
-    icone + " " + titre + " (" + synthese.scoreGlobal + "/100)";
+  // pas d'émoji : la pastille de couleur du titre montre déjà le verdict
+  document.getElementById("titre-verdict-info").textContent = titre + " (" + synthese.scoreGlobal + "/100)";
   document.getElementById("resume-info").textContent = resume;
 
   // Mise à jour des jauges de fiabilité et d'incertitude
@@ -998,8 +999,8 @@ function ajouterBoutonVerifLigneQG(li) {
   const btn = document.createElement("button");
   btn.type = "button";
   btn.className = "mini-bouton qg-verif-btn";
-  btn.textContent = "🔍 Vérifier";
-  btn.title = "Vérifier la fiabilité de cette info dans l'onglet Info ?";
+  btn.textContent = "Vérifier";
+  btn.title = "Rumeur ou réalité ? Vérifier ce message";
   btn.onclick = function () {
     const estAlerte = li.classList.contains("danger");
     const prefixe = estAlerte ? "Alerte reçue au QG : " : "Message du journal QG : ";
