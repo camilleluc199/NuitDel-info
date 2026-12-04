@@ -109,6 +109,18 @@ Pour souffler pendant une pause à l'ombre : à chaque ouverture de l'onglet, la
 
 Le jeu **Mah-jong** (solitaire), aux couleurs rouge et noir : 80 tuiles en pyramide sur 3 étages, à retirer par paires identiques et libres (rien dessus, côté gauche ou droit dégagé). Les tuiles sont distribuées pour que chaque partie soit faisable. Quand le plateau est vide, le serpent dit « Super, tu as réussi ! » à côté d'une machine à sous dont les rouleaux affichent G A G N É (`mascotte-gagne.svg`). Boutons Indice, Mélanger et Nouvelle partie ; chrono et meilleur temps gardés dans le téléphone. Fonctionne hors ligne.
 
+## 🎰 Défi casino : « Vrai ou Bluff ? » (onglet Jeux, `casino.js`)
+
+Le serpent-croupier affirme une règle de survie ; l'explorateur mise ses jetons sur « Vrai » ou « Bluff ! ». Le but : réviser les bons réflexes qui comptent **aujourd'hui**.
+
+L'IA du croupier est frugale (hors ligne, quelques millisecondes) et **explique chaque choix** (« Pourquoi cette carte ? ») :
+1. **Situation** : elle lit le cockpit avec les mêmes règles que l'assistant (case orange ou rouge → thème 3 ou 6 fois plus probable). S'il fait 45 °C, elle parle de chaleur. Ces cartes « du moment » paient double.
+2. **Apprentissage** : elle retient tes réponses par thème et estime ta maîtrise (règle de Laplace : (bonnes + 1) / (total + 2)). Les thèmes mal connus reviennent plus souvent ; la liste « Ce que le croupier a appris sur toi » les montre.
+3. **Elle joue contre toi** : si tu réponds souvent « Vrai », elle bluffe plus (et inversement).
+4. **Tirage à la roulette** : la carte est tirée au hasard, pondérée par ces scores.
+
+Les **jetons** n'ont aucune valeur réelle et ne s'achètent pas : ils récompensent les bons réflexes (boire, tâches, test de vigilance, départ validé). Ils servent à miser, et une partie de mah-jong coûte 5 jetons. 5 bonnes réponses de suite déclenchent le jackpot (la machine à sous GAGNÉ). Chaque réponse renvoie vers la fiche de l'assistant qui l'explique.
+
 ## 🆘 SOS relié au QG
 
 Le bouton **SOS** (onglet Outils) déclenche l'envoi par **tous les canaux disponibles**, avec le suivi de chacun
@@ -137,6 +149,7 @@ du réseau. « Je vais bien : annuler le SOS » prévient le QG. Les autres aler
 - `connaissances.js` : les 22 fiches de survie (français et anglais, avec sources)
 - `sw.js`, `manifest.json`, `icone.svg` : application installable et utilisable hors ligne
 - `DEFI-IA-FRUGALE.md` : documentation du défi « IA frugale » (méthode, mesures, démonstration)
+- `casino.js` : le jeu « Vrai ou Bluff ? » (cartes, IA du croupier, jetons)
 - `mascotte.svg`, `mascotte-soif.svg`, `mascotte-pouls.svg`, `mascotte-cartes.svg` : la mascotte de l'équipe (un serpent à cravate), sa version « N'oublie pas de boire de l'eau ! », sa version « Ton cœur s'emballe ! » sa version joueuse de cartes « Tu es un peu brelan ? Ce jeu va te détendre ! » et sa version gagnante avec la machine à sous (`mascotte-gagne.svg`), `mascotte-sortie.svg` (en costume noir et lunettes de soleil, quand le paquetage est calculé : « Ton robot et toi formez la paire d'as du désert, mes petits serpents. Courage pour cette future aventure ! »), `mascotte-vigilance.svg` (le serpent joueur de poker qui dit « Tu bluffes ou quoi ? » et donne le résultat du test de réflexes), et `serpent-long.svg` : le long serpent couché qui sépare les rectangles du cockpit
 
 ## 🛠️ Technologies

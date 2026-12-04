@@ -592,6 +592,70 @@
   <section id="jeux" class="onglet cache">
     <h1>Jeux</h1>
 
+    <!-- VRAI OU BLUFF ? : le croupier IA (casino.js) -->
+    <section class="bloc" id="bloc-bluff">
+      <h2 class="bloc-titre">Vrai ou Bluff ?</h2>
+      <p class="petit centre">Le serpent-croupier affirme une règle de survie. Mise tes jetons : vrai ou bluff ? Il choisit ses cartes selon ta situation et tes erreurs.</p>
+
+      <div class="meteo-cadre">
+        <div class="meteo-ligne">
+          <div class="meteo-mini">
+            <span class="mini-titre">Jetons</span>
+            <span id="vb-jetons" class="mini-valeur">20</span>
+            <span class="mini-unite">à miser</span>
+          </div>
+          <div class="meteo-mini">
+            <span class="mini-titre">Série</span>
+            <span id="vb-serie" class="mini-valeur">0</span>
+            <span class="mini-unite">5 = jackpot</span>
+          </div>
+          <div class="meteo-mini">
+            <span class="mini-titre">Réussite</span>
+            <span id="vb-taux" class="mini-valeur">--</span>
+            <span class="mini-unite">%</span>
+          </div>
+          <div class="meteo-mini">
+            <span class="mini-titre">Bluffs</span>
+            <span id="vb-bluffs" class="mini-valeur">50</span>
+            <span class="mini-unite">% du croupier</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- la carte du croupier -->
+      <div id="vb-carte" class="vb-carte">
+        <span class="vb-coin" aria-hidden="true">♠</span>
+        <p id="vb-theme" class="vb-theme"></p>
+        <p id="vb-texte" class="vb-texte" aria-live="polite"></p>
+        <span class="vb-coin bas" aria-hidden="true">♥</span>
+      </div>
+      <p id="vb-pourquoi" class="vb-pourquoi"></p>
+
+      <div class="vb-mises" role="group" aria-label="Ta mise">
+        <span>Mise :</span>
+        <button class="vb-mise" data-mise="1" aria-pressed="false" onclick="choisirMise(1)">1</button>
+        <button class="vb-mise" data-mise="5" aria-pressed="true" onclick="choisirMise(5)">5</button>
+        <button class="vb-mise" data-mise="10" aria-pressed="false" onclick="choisirMise(10)">10</button>
+      </div>
+      <div class="jeu-boutons">
+        <button id="vb-vrai" class="mj-bouton noir" onclick="repondreBluff(true)">Vrai</button>
+        <button id="vb-bluff" class="mj-bouton" onclick="repondreBluff(false)">Bluff !</button>
+      </div>
+      <div id="vb-resultat" class="vb-resultat" aria-live="polite"></div>
+
+      <details class="vb-details">
+        <summary>Ce que le croupier a appris sur toi</summary>
+        <ul id="vb-appris" class="liste-jours"></ul>
+      </details>
+      <details class="vb-details">
+        <summary>Comment gagner des jetons ?</summary>
+        <p class="petit">Les jetons ne s'achètent pas : ils récompensent les bons réflexes.
+          +2 quand tu bois 0,5 L · +2 par tâche faite · +3 par test de vigilance ·
+          +5 quand ton départ est validé · +20 en finissant un mah-jong · +10 de jackpot toutes les 5 bonnes réponses.</p>
+      </details>
+      <p id="vb-dernier-gain" class="petit centre"></p>
+    </section>
+
     <section class="bloc">
       <h2 class="bloc-titre">Mah-jong</h2>
       <p class="petit centre">Retire les tuiles par paires identiques. Une tuile est libre quand rien n'est posé dessus et que son côté gauche ou droit est dégagé.</p>
@@ -627,7 +691,7 @@
       <div class="jeu-boutons">
         <button class="mj-bouton" onclick="indiceMahjong()">Indice</button>
         <button class="mj-bouton noir" onclick="melangerMahjong()">Mélanger</button>
-        <button class="mj-bouton" onclick="nouvellePartieMahjong()">Nouvelle partie</button>
+        <button class="mj-bouton" onclick="acheterPartieMahjong()">Nouvelle partie (5 jetons)</button>
       </div>
     </section>
   </section>
@@ -934,6 +998,7 @@
   <script src="connaissances.js"></script> <!-- les fiches de l'assistant -->
   <script src="app.js"></script>
   <script src="assistant.js"></script>      <!-- l'assistant de survie (IA frugale) -->
-  <script src="voix.js"></script>           <!-- l'assistant vocal (commandes parlées) -->
+  <script src="voix.js"></script>
+  <script src="casino.js"></script>         <!-- « Vrai ou Bluff ? » : le croupier IA et les jetons -->           <!-- l'assistant vocal (commandes parlées) -->
 </body>
 </html>

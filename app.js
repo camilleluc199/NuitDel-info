@@ -1162,6 +1162,7 @@ let pouls = 75; // le pouls change doucement, pas au hasard complet
 
 function boire() {
   eauBue = eauBue + 0.5;
+  recompense(2, "tu as bu 0,5 L");
   historiqueEau.push({ heure: heureMaintenant(), valeur: eauBue });
   envoyerAuQG("Eau bue : " + eauBue + " L au total");
   majEau();
@@ -1273,6 +1274,7 @@ function afficherTaches() {
     li.querySelector("input").onchange = function () {
       if (this.checked) {
         tachesFaites[t.nom] = heureMaintenant();
+        recompense(2, "tâche faite");
         envoyerAuQG("Tâche faite : " + t.nom + " à " + tachesFaites[t.nom]);
       } else {
         delete tachesFaites[t.nom];
@@ -1456,6 +1458,12 @@ function departValide() {
   const jours = document.getElementById("duree").value;
   document.getElementById("message-depart").textContent = "Départ validé à " + heureMaintenant() + ". Bonne sortie !";
   envoyerAuQG("DÉPART VALIDÉ : sortie de " + jours + " jour(s), paquetage complet");
+  recompense(5, "départ validé");
+}
+
+// Les jetons du jeu « Vrai ou Bluff ? » (casino.js) récompensent les bons réflexes
+function recompense(nombre, raison) {
+  if (typeof gagnerJetons === "function") gagnerJetons(nombre, raison);
 }
 
 
@@ -1540,6 +1548,7 @@ rond.onclick = function () {
 
   // le test est fini : le serpent joueur de poker donne le résultat
   afficherPopupVigilance(tempsMs, verdict);
+  recompense(3, "test de vigilance");
 };
 
 function afficherPopupVigilance(tempsMs, verdict) {
@@ -3540,6 +3549,15 @@ function nouvellePartieMahjong() {
   dessinerMahjong();
 }
 
+// Une nouvelle partie coûte 5 jetons (gagnés au « Vrai ou Bluff ? » ou en prenant soin de soi)
+function acheterPartieMahjong() {
+  if (typeof depenserJetons === "function" && !depenserJetons(5)) {
+    document.getElementById("mj-message").textContent = "Il te faut 5 jetons : joue au « Vrai ou Bluff ? », bois ou fais un test de vigilance.";
+    return;
+  }
+  nouvellePartieMahjong();
+}
+
 // Redistribue les tuiles qui restent (quand on est bloqué)
 function melangerMahjong() {
   if (tuilesMj.length === 0) return;
@@ -3608,8 +3626,12 @@ function finMahjong() {
     texte += " Nouveau record !";
   }
   document.getElementById("mj-message").textContent = texte;
+  recompense(20, "mah-jong terminé");
   // le serpent et la machine à sous "GAGNÉ"
-  document.getElementById("gagne-texte").textContent = texte.replace("Bravo, plateau", "Plateau");
+  document.getElementById("gagne-texte").textContent = texte.replace("Bravo, plateau", "Plateau") + " +20 jetons.";
+  const rejouer = document.getElementById("gagne-rejouer");
+  rejouer.textContent = "Rejouer (5 jetons)";
+  rejouer.onclick = function () { fermerGagne(); acheterPartieMahjong(); };
   document.getElementById("popup-gagne").classList.remove("cache");
   document.getElementById("gagne-rejouer").focus();
 }

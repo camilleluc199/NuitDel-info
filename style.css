@@ -953,3 +953,43 @@ nav button { font-size: 11px; }        /* 7 onglets : un peu plus petit pour que
 .vigil-ms.danger { border-color: red; color: #c8001e; }
 .vigil-verdict { font-weight: bold; text-align: center; }
 .vigil-moyenne { font-size: 14px; color: #444; }
+/* ===== « Vrai ou Bluff ? » : la carte du croupier ===== */
+.vb-carte {
+  position: relative;
+  margin: 12px auto 6px;
+  max-width: 320px;
+  min-height: 150px;
+  padding: 18px 26px;
+  border-radius: 14px;
+  border: 3px solid #111;
+  background: linear-gradient(to bottom, #fffdf6, #efe6d2);
+  color: #111;
+  box-shadow: 4px 4px 0 #b3001b, 8px 8px 0 #111;
+  text-align: center;
+  transition: transform 0.3s;
+}
+.vb-carte.doublee { border-color: #b3001b; }
+.vb-carte.retournee { transform: rotate(-2deg) scale(1.02); }
+.vb-carte.gagne { background: linear-gradient(to bottom, #f2fff0, #d6f5cf); }
+.vb-carte.perdu { background: linear-gradient(to bottom, #fff0f0, #f8d2d2); }
+@media (prefers-reduced-motion: reduce) { .vb-carte { transition: none; } .vb-carte.retournee { transform: none; } }
+.vb-coin { position: absolute; top: 6px; left: 10px; font-size: 22px; color: #111; }
+.vb-coin.bas { top: auto; left: auto; bottom: 6px; right: 10px; color: #c8001e; transform: rotate(180deg); }
+.vb-theme { font-size: 13px; font-weight: bold; color: #b3001b; text-transform: uppercase; letter-spacing: 1px; margin: 4px 0 8px; }
+.vb-texte { font-size: 19px; font-weight: bold; font-family: Georgia, serif; margin: 0; }
+.vb-pourquoi { font-size: 13px; font-style: italic; color: #ddd; text-align: center; margin: 10px 8px; }
+.vb-mises { display: flex; gap: 8px; justify-content: center; align-items: center; margin: 8px 0; }
+.vb-mise {
+  width: 46px; height: 46px; border-radius: 50%;
+  border: 3px dashed white; background: #111; color: white;
+  font-size: 17px; font-weight: bold;
+}
+.vb-mise[aria-pressed="true"] { background: #b3001b; border-style: solid; }
+.vb-mise:disabled { opacity: 0.35; }
+.vb-resultat { text-align: center; }
+.vb-verdict { font-size: 22px; font-weight: bold; margin: 6px 0; }
+.vb-verdict.ok { color: #2ecc40; }
+.vb-verdict.danger { color: #ff4d5e; }
+.vb-strategie { font-size: 13px; color: #ccc; }
+.vb-details { margin: 8px 4px; }
+.vb-details summary { cursor: pointer; font-weight: bold; padding: 6px 0; }
