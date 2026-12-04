@@ -22,7 +22,9 @@
   <!-- ===== BANDEAU D'ALERTE (caché tant qu'il n'y a pas d'alerte) ===== -->
   <!-- Notification d'alerte : rectangle arrondi, on la ferme avec la croix ou en la faisant glisser -->
   <div id="bandeau-alerte" class="notif cache" role="alert">
-    <span class="forme forme-triangle notif-icone" style="--couleur:orange"></span>
+    <!-- la mascotte (dessinée par app.js, avec un accessoire selon la situation) -->
+    <span id="notif-serpent" class="notif-serpent"></span>
+    <!-- le message, dans une bulle qui sort de la bouche du serpent -->
     <span id="notif-texte" class="notif-texte"></span>
     <button class="notif-fermer" onclick="fermerNotif()" aria-label="Fermer la notification">×</button>
   </div>
@@ -573,6 +575,8 @@
       <button class="meteo-bouton" onclick="simulerChaleur()">Simuler 52 °C</button>
       <button class="meteo-bouton" onclick="simulerSerpent()">Simuler un serpent</button>
       <button class="meteo-bouton" onclick="simulerTempeteSable()">Simuler une tempête de sable</button>
+      <button class="meteo-bouton" onclick="simulerPoulsEleve()">Simuler un pouls élevé</button>
+      <button class="meteo-bouton" onclick="simulerSoif()">Simuler la soif</button>
     </section>
 
     <section class="bloc">
@@ -784,6 +788,36 @@
       <h3 class="case-rubrique">Historique</h3>
       <p id="case-historique-note" class="petit"></p>
       <ul id="case-historique" class="fenetre-jours"></ul>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- LA MASCOTTE RAPPELLE DE BOIRE (s'affiche si la case Eau est orange ou rouge) -->
+  <!-- ========================================================= -->
+  <div id="popup-soif" class="popup-mascotte cache" role="dialog" aria-modal="true" aria-labelledby="soif-titre" aria-describedby="soif-detail">
+    <div class="popup-carte">
+      <button class="fenetre-fermer" onclick="fermerSoif(true)" aria-label="Fermer le rappel (il reviendra dans 30 minutes)">✕</button>
+      <img class="popup-dessin" src="mascotte-soif.svg" alt="La mascotte, entourée de bouteilles d'eau, dit : N'oublie pas de boire de l'eau !">
+      <!-- le même texte que dans la bulle, écrit pour être lu sans l'image (lecteurs d'écran) -->
+      <p id="soif-titre" class="pour-lecteur">N'oublie pas de boire de l'eau !</p>
+      <p id="soif-detail" class="soif-detail"></p>
+      <button id="soif-boire" class="bouton-demander soif-bouton" onclick="boireDepuisSoif()">J'ai bu 0,5 L</button>
+      <button class="meteo-bouton" onclick="fermerSoif(true)">Plus tard (dans 30 min)</button>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- LA MASCOTTE PRÉVIENT QUAND LE POULS EST TROP ÉLEVÉ (case rouge) -->
+  <!-- ========================================================= -->
+  <div id="popup-pouls" class="popup-mascotte cache" role="alertdialog" aria-modal="true" aria-labelledby="pouls-titre" aria-describedby="pouls-detail">
+    <div class="popup-carte popup-carte-pouls">
+      <button class="fenetre-fermer" onclick="fermerPouls(10)" aria-label="Fermer l'alerte (elle pourra revenir dans 10 minutes)">✕</button>
+      <img class="popup-dessin dessin-pouls" src="mascotte-pouls.svg" alt="La mascotte, un cœur sur le torse, dit : Ton cœur s'emballe ! Pause à l'ombre.">
+      <p id="pouls-titre" class="pour-lecteur">Ton cœur s'emballe ! Pause à l'ombre.</p>
+      <p id="pouls-detail" class="soif-detail pouls-detail"></p>
+      <button id="pouls-pause" class="bouton-demander soif-bouton bouton-pause" onclick="pausePouls()">Je fais une pause</button>
+      <button class="meteo-bouton" onclick="aidePouls()">Que faire ?</button>
+      <button class="meteo-bouton" onclick="fermerPouls(10)">Plus tard (dans 10 min)</button>
     </div>
   </div>
 

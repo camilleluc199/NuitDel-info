@@ -423,8 +423,33 @@ nav .forme-losange { transform: rotate(45deg) scale(0.7); }  /* garder la rotati
   cursor: grab;
 }
 .notif.cache { display: none; }
-.notif-icone { flex-shrink: 0; transform: scale(0.8); }
-.notif-texte { flex: 1; font-size: 17px; font-weight: bold; }
+/* la mascotte à gauche de la notification */
+.notif-serpent { flex-shrink: 0; width: 70px; height: 68px; }
+.notif-serpent svg { width: 100%; height: 100%; }
+/* le message dans une bulle blanche, avec une pointe vers la bouche du serpent */
+.notif-texte {
+  flex: 1;
+  position: relative;
+  padding: 10px 12px;
+  border: 3px solid orange;
+  border-radius: 14px;
+  background: white;
+  color: #222;
+  font-size: 16px;
+  font-weight: bold;
+}
+.notif-texte::before {               /* la pointe de la bulle */
+  content: "";
+  position: absolute;
+  left: -13px;
+  top: 16px;
+  border-top: 9px solid transparent;
+  border-bottom: 9px solid transparent;
+  border-right: 13px solid orange;
+}
+.notif.urgent { border-left-color: red; }
+.notif.urgent .notif-texte { border-color: red; }
+.notif.urgent .notif-texte::before { border-right-color: red; }
 .notif-fermer {
   flex-shrink: 0;
   margin: 0;
@@ -789,3 +814,54 @@ button:disabled { opacity: 0.4; }
 .panneau-voix-fermer { position: static; }
 .voix-etat { font-weight: bold; color: #4dd0e1; min-height: 20px; margin: 8px 0 4px 0; }
 .voix-reponse { font-size: 18px; line-height: 1.4; margin: 6px 0; }
+
+/* ===== La mascotte qui rappelle de boire ===== */
+.popup-mascotte {
+  position: fixed;
+  inset: 0;
+  z-index: 2200;                       /* au-dessus des fenêtres, sous les notifications */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.55);     /* fond assombri derrière */
+}
+.popup-carte {
+  position: relative;
+  width: 100%;
+  max-width: 380px;
+  padding: 54px 14px 14px 14px;        /* place en haut pour la croix */
+  border: 3px solid #4aa8f0;
+  border-radius: 22px;
+  background: linear-gradient(to bottom, #ffffff, #e6f4ff);
+  text-align: center;
+  animation: apparition-mascotte 0.35s ease-out;
+}
+.popup-carte .fenetre-fermer { top: 8px; right: 8px; z-index: 1; }
+.popup-dessin { width: 100%; max-height: 52vh; object-fit: contain; display: block; margin: 0 auto; }
+.soif-detail { color: #1d5f99; font-size: 17px; font-weight: bold; margin: 8px 0; }
+.soif-bouton { display: block; width: 80%; margin: 8px auto; font-size: 19px; }
+.popup-carte .meteo-bouton { width: 80%; }
+@keyframes apparition-mascotte {
+  from { transform: scale(0.7) translateY(30px); opacity: 0; }
+  to   { transform: scale(1) translateY(0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .popup-carte { animation: none; }    /* pas d'animation si l'utilisateur ne veut pas d'animations */
+}
+
+/* ===== La mascotte prévient quand le pouls est trop élevé ===== */
+.popup-carte-pouls { border-color: #e3262c; background: linear-gradient(to bottom, #ffffff, #ffecec); }
+.pouls-detail { color: #b3121a; }
+.bouton-pause { background: #e3262c; color: white; }
+/* le dessin "bat" doucement, comme un cœur */
+.dessin-pouls { animation: battement 0.8s ease-in-out infinite; }
+@keyframes battement {
+  0%, 100% { transform: scale(1); }
+  15%      { transform: scale(1.04); }
+  30%      { transform: scale(1); }
+  45%      { transform: scale(1.03); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dessin-pouls { animation: none; }   /* pas de battement si l'utilisateur ne veut pas d'animations */
+}

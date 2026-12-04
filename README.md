@@ -90,6 +90,19 @@ La reconnaissance vocale dépend du navigateur (Chrome, Edge ; souvent avec inte
 on peut **taper la même commande** dans le panneau : elle est comprise de la même façon. Les réponses parlées
 utilisent les voix du téléphone et marchent hors ligne.
 
+## 🐍 La mascotte
+
+Un serpent vert à cravate rouge, dessiné par l'équipe :
+
+- **toutes les notifications** l'affichent, avec un accessoire selon la situation (parapluie pour l'orage,
+  lunettes de soleil pour la chaleur, foulard pour le sable, cœur pour le pouls, pile pour la batterie,
+  gyrophare pour le SOS…) ; le message sort de sa bouche dans une bulle, rouge si c'est grave ;
+- quand l'explorateur **ne boit pas assez**, il dit « N'oublie pas de boire de l'eau ! » (bouton « J'ai bu 0,5 L ») ;
+- quand le **pouls est trop élevé**, il dit « Ton cœur s'emballe ! Pause à l'ombre. » (boutons « Je fais une pause »,
+  « Que faire ? » qui ouvre la fiche Coup de chaleur, « Plus tard »).
+
+Boutons de démo dans l'onglet QG : « Simuler un pouls élevé », « Simuler la soif ».
+
 ## 🆘 SOS relié au QG
 
 Le bouton **SOS** (onglet Outils) déclenche l'envoi par **tous les canaux disponibles**, avec le suivi de chacun
@@ -118,7 +131,7 @@ du réseau. « Je vais bien : annuler le SOS » prévient le QG. Les autres aler
 - `connaissances.js` : les 22 fiches de survie (français et anglais, avec sources)
 - `sw.js`, `manifest.json`, `icone.svg` : application installable et utilisable hors ligne
 - `DEFI-IA-FRUGALE.md` : documentation du défi « IA frugale » (méthode, mesures, démonstration)
-- `mascotte.svg`, `mascotte-soif.svg` : la mascotte de l'équipe (un serpent à cravate), et sa version « N'oublie pas de boire de l'eau ! »
+- `mascotte.svg`, `mascotte-soif.svg`, `mascotte-pouls.svg` : la mascotte de l'équipe (un serpent à cravate), sa version « N'oublie pas de boire de l'eau ! » et sa version « Ton cœur s'emballe ! »
 
 ## 🛠️ Technologies
 

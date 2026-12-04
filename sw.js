@@ -4,7 +4,7 @@
 //  (le navigateur l'installe au premier passage sur le site)
 // =============================================================
 
-const VERSION = "cockpit-v2";   // changer ce nom force la mise à jour du cache
+const VERSION = "cockpit-v4";   // changer ce nom force la mise à jour du cache
 
 // les fichiers de l'appli, enregistrés dès l'installation
 const FICHIERS = [
@@ -17,6 +17,9 @@ const FICHIERS = [
   "voix.js",
   "manifest.json",
   "icone.svg",
+  "mascotte.svg",
+  "mascotte-soif.svg",
+  "mascotte-pouls.svg",
 ];
 
 // Installation : on met tous les fichiers en cache

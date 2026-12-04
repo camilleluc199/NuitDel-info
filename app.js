@@ -96,6 +96,110 @@ function bip() {
   }
 }
 
+// -------------------------------------------------------------
+// LE SERPENT DANS LES NOTIFICATIONS (placé ici, avant alerte(), car des
+//    notifications peuvent apparaître dès le démarrage)
+//    Chaque notification montre la mascotte, avec un accessoire
+//    qui dépend de la situation (parapluie pour l'orage, lunettes
+//    pour la chaleur, foulard pour le sable...).
+// -------------------------------------------------------------
+
+// Le dessin du serpent (le même que mascotte.svg, en plus petit)
+const SERPENT_BASE = `<path d="M148 345 C 205 345, 212 290, 190 240 C 170 195, 142 165, 150 118 C 154 96, 168 84, 186 82" fill="none" stroke="#1f6b22" stroke-width="44" stroke-linecap="round"/> <path d="M156.0,327.0 151.5,327.0 147.0,327.0 142.5,327.0 138.0,327.0 133.5,327.0 129.0,327.0 124.5,327.0 121.2,327.0 118.9,327.2 116.3,327.0 113.6,326.6 111.1,325.8 108.6,324.8 106.3,323.5 104.1,322.0 102.1,320.3 100.2,318.4 98.6,316.3 97.2,314.1 96.0,311.8 95.1,309.4 94.4,306.9 94.0,304.4 93.8,301.8 93.9,299.3 94.2,296.7 94.8,294.3 95.6,291.9 96.6,289.6 97.8,287.5 99.3,285.5 100.9,283.6 102.7,282.0 104.6,280.5 106.7,279.2 108.8,278.2 111.1,277.4 113.4,276.8 115.7,276.4 118.0,276.3 120.3,276.4 122.6,276.8 124.8,277.3 126.9,278.1 128.9,279.0 130.8,280.1 132.6,281.5 134.2,282.9 135.6,284.5 136.9,286.2 137.9,288.1 138.8,290.0 139.5,291.9 140.0,293.9 140.2,295.9 140.3,297.9 140.2,299.9 139.9,301.8 139.4,303.7 138.7,305.5 137.8,307.2 136.8,308.8 135.7,310.2 134.5,311.5 133.1,312.7 131.6,313.7 130.1,314.6 128.5,315.2 126.9,315.8 125.3,316.1 123.6,316.3 122.0,316.3 120.4,316.1 118.9,315.8 117.4,315.4 116.0,314.8 114.7,314.1 113.5,313.2 112.4,312.3 111.4,311.3 110.6,310.2 109.9,309.0 109.3,307.8 108.8,306.6 108.5,305.4 108.3,304.1 108.3,302.9 108.3,301.7 108.5,300.6 108.8,299.5 109.2,298.5 109.7,297.5 110.3,296.7 111.0,295.9 111.7,295.2 112.4,294.6 113.2,294.1 114.1,293.7 L113.6,292.3 L113.0,290.9 111.9,291.3 110.8,291.8 109.7,292.5 108.6,293.3 107.6,294.3 106.6,295.4 105.8,296.6 105.1,297.9 104.5,299.4 104.0,300.9 103.7,302.6 103.6,304.3 103.6,306.0 103.9,307.8 104.3,309.6 104.9,311.3 105.7,313.1 106.7,314.8 107.9,316.4 109.3,317.9 110.9,319.3 112.7,320.6 114.6,321.7 116.6,322.6 118.8,323.3 121.1,323.8 123.5,324.1 125.9,324.2 128.4,323.9 130.9,323.5 133.4,322.8 135.9,321.8 138.2,320.5 140.5,319.0 142.7,317.2 144.7,315.2 146.6,313.0 148.2,310.6 149.6,307.9 150.8,305.1 151.7,302.1 152.3,299.0 152.6,295.8 152.5,292.6 152.2,289.3 151.5,286.0 150.5,282.7 149.1,279.5 147.4,276.4 145.4,273.5 143.1,270.7 140.4,268.1 137.5,265.8 134.3,263.7 130.9,261.9 127.3,260.5 123.4,259.4 119.5,258.6 115.4,258.3 111.3,258.3 107.1,258.8 102.9,259.7 98.8,261.0 94.8,262.7 90.9,264.9 87.2,267.4 83.7,270.4 80.5,273.7 77.6,277.3 75.0,281.3 72.8,285.6 71.0,290.1 69.6,294.8 68.7,299.7 68.2,304.7 68.3,309.9 68.8,315.0 69.9,320.1 71.5,325.2 73.6,330.2 76.2,334.9 79.3,339.5 82.8,343.8 86.8,347.8 91.3,351.4 96.1,354.6 101.2,357.4 106.7,359.7 112.4,361.6 118.8,363.0 124.5,363.0 129.0,363.0 133.5,363.0 138.0,363.0 142.5,363.0 147.0,363.0 151.5,363.0 156.0,363.0 Z" fill="url(#vert-notif)"/> <path d="M156.0,327.0 151.5,327.0 147.0,327.0 142.5,327.0 138.0,327.0 133.5,327.0 129.0,327.0 124.5,327.0 121.2,327.0 118.9,327.2 116.3,327.0 113.6,326.6 111.1,325.8 108.6,324.8 106.3,323.5 104.1,322.0 102.1,320.3 100.2,318.4 98.6,316.3 97.2,314.1 96.0,311.8 95.1,309.4 94.4,306.9 94.0,304.4 93.8,301.8 93.9,299.3 94.2,296.7 94.8,294.3 95.6,291.9 96.6,289.6 97.8,287.5 99.3,285.5 100.9,283.6 102.7,282.0 104.6,280.5 106.7,279.2 108.8,278.2 111.1,277.4 113.4,276.8 115.7,276.4 118.0,276.3 120.3,276.4 122.6,276.8 124.8,277.3 126.9,278.1 128.9,279.0 130.8,280.1 132.6,281.5 134.2,282.9 135.6,284.5 136.9,286.2 137.9,288.1 138.8,290.0 139.5,291.9 140.0,293.9 140.2,295.9 140.3,297.9 140.2,299.9 139.9,301.8 139.4,303.7 138.7,305.5 137.8,307.2 136.8,308.8 135.7,310.2 134.5,311.5 133.1,312.7 131.6,313.7 130.1,314.6 128.5,315.2 126.9,315.8 125.3,316.1 123.6,316.3 122.0,316.3 120.4,316.1 118.9,315.8 117.4,315.4 116.0,314.8 114.7,314.1 113.5,313.2 112.4,312.3 111.4,311.3 110.6,310.2 109.9,309.0 109.3,307.8 108.8,306.6 108.5,305.4 108.3,304.1 108.3,302.9 108.3,301.7 108.5,300.6 108.8,299.5 109.2,298.5 109.7,297.5 110.3,296.7 111.0,295.9 111.7,295.2 112.4,294.6 113.2,294.1 114.1,293.7 L113.6,292.3" fill="none" stroke="#1f6b22" stroke-width="4" stroke-linejoin="round"/> <path d="M156.0,363.0 151.5,363.0 147.0,363.0 142.5,363.0 138.0,363.0 133.5,363.0 129.0,363.0 124.5,363.0 118.8,363.0 112.4,361.6 106.7,359.7 101.2,357.4 96.1,354.6 91.3,351.4 86.8,347.8 82.8,343.8 79.3,339.5 76.2,334.9 73.6,330.2 71.5,325.2 69.9,320.1 68.8,315.0 68.3,309.9 68.2,304.7 68.7,299.7 69.6,294.8 71.0,290.1 72.8,285.6 75.0,281.3 77.6,277.3 80.5,273.7 83.7,270.4 87.2,267.4 90.9,264.9 94.8,262.7 98.8,261.0 102.9,259.7 107.1,258.8 111.3,258.3 115.4,258.3 119.5,258.6 123.4,259.4 127.3,260.5 130.9,261.9 134.3,263.7 137.5,265.8 140.4,268.1 143.1,270.7 145.4,273.5 147.4,276.4 149.1,279.5 150.5,282.7 151.5,286.0 152.2,289.3 152.5,292.6 152.6,295.8 152.3,299.0 151.7,302.1 150.8,305.1 149.6,307.9 148.2,310.6 146.6,313.0 144.7,315.2 142.7,317.2 140.5,319.0 138.2,320.5 135.9,321.8 133.4,322.8 130.9,323.5 128.4,323.9 125.9,324.2 123.5,324.1 121.1,323.8 118.8,323.3 116.6,322.6 114.6,321.7 112.7,320.6 110.9,319.3 109.3,317.9 107.9,316.4 106.7,314.8 105.7,313.1 104.9,311.3 104.3,309.6 103.9,307.8 103.6,306.0 103.6,304.3 103.7,302.6 104.0,300.9 104.5,299.4 105.1,297.9 105.8,296.6 106.6,295.4 107.6,294.3 108.6,293.3 109.7,292.5 110.8,291.8 111.9,291.3 113.0,290.9 L113.6,292.3" fill="none" stroke="#1f6b22" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/> <path d="M148 345 C 205 345, 212 290, 190 240 C 170 195, 142 165, 150 118 C 154 96, 168 84, 186 82" fill="none" stroke="url(#vert-notif)" stroke-width="36" stroke-linecap="round"/> <path d="M160 335 C 190 330, 194 290, 176 245 C 160 205, 140 175, 146 135" fill="none" stroke="#c9f2a8" stroke-width="10" stroke-linecap="round" opacity="0.8"/> <ellipse cx="206" cy="84" rx="44" ry="28" fill="url(#vert-notif)" stroke="#1f6b22" stroke-width="4"/> <circle cx="206" cy="74" r="9" fill="white" stroke="#1f6b22" stroke-width="2"/> <circle cx="209" cy="74" r="4.5" fill="#111"/> <circle cx="240" cy="78" r="2" fill="#1f6b22"/> <path d="M222 94 Q 236 100, 247 89" fill="none" stroke="#1f6b22" stroke-width="3" stroke-linecap="round"/> <path d="M248 88 L 272 84 L 286 74 M 272 84 L 288 90" fill="none" stroke="#e0245e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/> <path d="M132 118 Q 152 130, 174 116" fill="none" stroke="#c4161c" stroke-width="7" stroke-linecap="round"/> <polygon points="146,120 162,118 159,133 149,134" fill="#e3262c" stroke="#8e0f13" stroke-width="2" stroke-linejoin="round"/> <polygon points="149,134 159,133 167,176 154,190 143,176" fill="#e3262c" stroke="#8e0f13" stroke-width="2" stroke-linejoin="round"/> <path d="M148 150 L 162 146 M 146 164 L 165 159" stroke="#ff8a8e" stroke-width="2.5" stroke-linecap="round"/>`;
+
+// Les accessoires, dessinés à côté de la tête (coordonnées du dessin du serpent)
+const ACCESSOIRES = {
+  // orage : un parapluie bleu au-dessus de la tête, et des gouttes
+  parapluie: `
+    <path d="M150 40 Q 205 -12, 262 40 Q 248 30, 234 40 Q 220 30, 206 40 Q 192 30, 178 40 Q 164 30, 150 40 Z" fill="#2b86d4" stroke="#1d5f99" stroke-width="3"/>
+    <path d="M206 40 L 206 60" stroke="#333" stroke-width="4" stroke-linecap="round"/>
+    <path d="M140 60 l -4 10 M 272 58 l -4 10 M 128 90 l -4 10" stroke="#4aa8f0" stroke-width="4" stroke-linecap="round"/>`,
+  // chaleur : des lunettes de soleil et un soleil
+  lunettes: `
+    <rect x="190" y="64" width="26" height="18" rx="7" fill="#111"/>
+    <rect x="222" y="66" width="18" height="15" rx="6" fill="#111"/>
+    <path d="M216 72 L 222 72" stroke="#111" stroke-width="3"/>
+    <circle cx="138" cy="34" r="14" fill="#f4c430"/>
+    <path d="M138 12 L 138 4 M 138 56 L 138 64 M 116 34 L 108 34 M 160 34 L 168 34 M 122 18 L 116 12 M 154 50 L 160 56 M 154 18 L 160 12 M 122 50 L 116 56" stroke="#f4c430" stroke-width="4" stroke-linecap="round"/>`,
+  // tempête de sable / vent : un foulard sur le museau et du sable qui vole
+  foulard: `
+    <path d="M196 86 Q 222 110, 252 88 L 252 98 Q 222 122, 192 98 Z" fill="#c8a165" stroke="#8a6a3a" stroke-width="2.5"/>
+    <path d="M196 96 L 180 118 L 192 112 L 188 128" fill="none" stroke="#8a6a3a" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="276" cy="60" r="3" fill="#c8a165"/><circle cx="288" cy="76" r="2.5" fill="#c8a165"/>
+    <circle cx="270" cy="104" r="3" fill="#c8a165"/><circle cx="292" cy="98" r="2" fill="#c8a165"/>
+    <path d="M262 44 Q 282 40, 296 50 M 266 120 Q 284 124, 298 114" fill="none" stroke="#c8a165" stroke-width="3" stroke-linecap="round"/>`,
+  // pouls : un cœur sur le torse
+  coeur: `
+    <g transform="translate(140 46) scale(2)">
+      <path d="M0 7 C -11 -1, -12 -11, -5.5 -13 C -2.5 -14, -0.5 -12, 0 -9.5 C 0.5 -12, 2.5 -14, 5.5 -13 C 12 -11, 11 -1, 0 7 Z" fill="#e3262c" stroke="#8e0f13" stroke-width="1.4"/>
+    </g>
+    <path d="M110 22 L 102 16 M 106 42 L 96 42 M 110 62 L 102 68 M 170 22 L 178 16 M 174 42 L 184 42" stroke="#e3262c" stroke-width="3.5" stroke-linecap="round"/>`,
+  // danger général / immobile / serpent détecté : un grand point d'exclamation
+  exclamation: `
+    <circle cx="140" cy="40" r="22" fill="#f4c430" stroke="#a87a00" stroke-width="3"/>
+    <path d="M140 26 L 140 44" stroke="#111" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="140" cy="54" r="3.5" fill="#111"/>`,
+  // vigilance faible : il s'endort (Zzz)
+  sommeil: `
+    <path d="M196 70 Q 206 76, 216 70" fill="none" stroke="#1f6b22" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="206" cy="74" r="10" fill="#7ed957"/>
+    <path d="M197 74 Q 206 80, 215 74" fill="none" stroke="#1f6b22" stroke-width="3" stroke-linecap="round"/>
+    <text x="236" y="46" font-family="Arial, sans-serif" font-size="22" font-weight="bold" fill="#4dd0e1">Z</text>
+    <text x="256" y="30" font-family="Arial, sans-serif" font-size="17" font-weight="bold" fill="#4dd0e1">z</text>
+    <text x="270" y="16" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#4dd0e1">z</text>`,
+  // batterie faible : une pile presque vide
+  batterie: `
+    <rect x="118" y="26" width="44" height="24" rx="4" fill="white" stroke="#333" stroke-width="3"/>
+    <rect x="162" y="33" width="5" height="10" rx="1.5" fill="#333"/>
+    <rect x="122" y="30" width="9" height="16" fill="#e3262c"/>`,
+  // réseau coupé : une antenne barrée
+  reseau: `
+    <path d="M118 56 Q 140 30, 162 56 M 126 60 Q 140 44, 154 60" fill="none" stroke="#555" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="140" cy="64" r="4" fill="#555"/>
+    <path d="M118 30 L 164 72" stroke="#e3262c" stroke-width="5" stroke-linecap="round"/>`,
+  // tâche en retard : une feuille avec des cases
+  liste: `
+    <rect x="116" y="20" width="40" height="50" rx="4" fill="white" stroke="#333" stroke-width="3"/>
+    <path d="M124 32 L 148 32 M 124 44 L 148 44 M 124 56 L 140 56" stroke="#999" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="154" cy="66" r="11" fill="#e3262c"/>
+    <path d="M154 60 L 154 67 L 159 70" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"/>`,
+  // SOS : un gyrophare rouge sur la tête
+  gyrophare: `
+    <path d="M190 58 L 194 36 Q 206 28, 218 36 L 222 58 Z" fill="#e3262c" stroke="#8e0f13" stroke-width="3"/>
+    <rect x="184" y="56" width="44" height="7" rx="3" fill="#555"/>
+    <path d="M176 30 L 166 22 M 236 30 L 246 22 M 206 22 L 206 10" stroke="#e3262c" stroke-width="4" stroke-linecap="round"/>`,
+};
+
+// Quel accessoire pour quel message ?
+function accessoirePour(message) {
+  // minuscules, sans accents (comme nettoyer() de assistant.js, qui n'est pas encore chargé au démarrage)
+  const t = message.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (/\bsos\b/.test(t)) return "gyrophare";
+  if (/orage/.test(t)) return "parapluie";
+  if (/sable|vent violent/.test(t)) return "foulard";
+  if (/pouls/.test(t)) return "coeur";            // avant "chaleur" : "pouls... coup de chaleur" = cœur
+  if (/chaleur|45/.test(t)) return "lunettes";
+  if (/vigilance/.test(t)) return "sommeil";
+  if (/batterie/.test(t)) return "batterie";
+  if (/reseau|station|bluetooth/.test(t)) return "reseau";
+  if (/tache/.test(t)) return "liste";
+  return "exclamation"; // immobile, pas de réponse, serpent détecté...
+}
+
+// Le dessin complet (serpent + accessoire), recadré sur la tête et le haut du corps
+function dessinSerpent(accessoire) {
+  return '<svg viewBox="100 -6 205 200" aria-hidden="true" focusable="false">'
+    + '<defs><linearGradient id="vert-notif" gradientUnits="userSpaceOnUse" x1="70" y1="0" x2="240" y2="0">'
+    + '<stop offset="0" stop-color="#7ed957"/><stop offset="1" stop-color="#3fa33a"/></linearGradient></defs>'
+    + SERPENT_BASE + (ACCESSOIRES[accessoire] || "") + "</svg>";
+}
+
+// Les notifications les plus graves ont une bulle rouge (les autres : orange)
+function estUrgent(message) {
+  const t = message.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return /sos|imminent|serpent|inconscient|immobile|pouls|chaleur extreme/.test(t);
+}
+
 // Affiche une alerte en haut + son + vibration + envoi au QG
 let derniereAlerte = "";
 function alerte(message) {
@@ -104,6 +208,9 @@ function alerte(message) {
 
   const notif = document.getElementById("bandeau-alerte");
   document.getElementById("notif-texte").textContent = message;
+  // le serpent, avec l'accessoire qui correspond à la situation
+  document.getElementById("notif-serpent").innerHTML = dessinSerpent(accessoirePour(message));
+  notif.classList.toggle("urgent", estUrgent(message));
   notif.style.transform = "";      // on la remet bien en place (si on l'avait fait glisser)
   notif.style.opacity = "";
   notif.classList.remove("cache");
@@ -1057,8 +1164,9 @@ function boire() {
 }
 
 function mettreAJourSimulation() {
-  // le pouls monte ou descend un peu (entre -4 et +5), et reste entre 55 et 150
-  pouls = Math.min(150, Math.max(55, pouls + auHasard(-4, 5)));
+  // le pouls bouge un peu au hasard, mais revient doucement vers 80 (un pouls normal) ;
+  // il reste entre 55 et 150. Le bouton de démo "Simuler un pouls élevé" le fait monter.
+  pouls = Math.min(150, Math.max(55, pouls + auHasard(-4, 4) + Math.round((80 - pouls) / 12)));
   // la batterie du robot baisse de 1 % de temps en temps
   if (qrxBatterieReelle !== null) batterieQrx = qrxBatterieReelle;           // vraie batterie (Bluetooth)
   else if (auHasard(1, 10) === 1) batterieQrx = Math.max(0, batterieQrx - 1); // sinon : simulation
@@ -1070,6 +1178,7 @@ function mettreAJourSimulation() {
   if (pouls > 130) { colorer("pouls", "danger"); alerte("Pouls trop élevé : risque de coup de chaleur !"); }
   else if (pouls > 110) colorer("pouls", "attention");
   else colorer("pouls", "ok");
+  verifierPouls(pouls); // la mascotte prévient si le cœur s'emballe (partie 14)
 
   if (batterieQrx < 20) colorer("bat-qrx", "danger");
   else if (batterieQrx < 50) colorer("bat-qrx", "attention");
@@ -1565,6 +1674,7 @@ function majEau() {
   else if (manque >= 1) colorer("eau", "attention");
   else colorer("eau", "ok");
   majConseilSante();
+  verifierSoif(manque); // la mascotte rappelle de boire si besoin (partie 13)
 }
 
 // Case vigilance = dernier temps de réaction du test
@@ -3158,4 +3268,121 @@ function effacerNotes() {
 document.getElementById("note-qg").value = localStorage.getItem("brouillonNote") || "";
 majNoteEnCours();
 afficherNotes();
+
+
+// -------------------------------------------------------------
+// 13. LA MASCOTTE RAPPELLE DE BOIRE
+//    Quand la case Eau passe à l'orange ou au rouge (retard d'au moins 1 L),
+//    le dessin "N'oublie pas de boire de l'eau !" s'affiche.
+//    "J'ai bu 0,5 L" note l'eau tout de suite ; "Plus tard" ou la croix
+//    le font revenir seulement 30 minutes après (choix gardé dans le téléphone).
+// -------------------------------------------------------------
+const MINUTES_AVANT_RAPPEL = 30;
+
+function verifierSoif(manque) {
+  const popup = document.getElementById("popup-soif");
+  if (!popup) return;
+  if (manque < 1) {               // il a assez bu : on range le dessin
+    if (!popup.classList.contains("cache")) fermerSoif(false);
+    return;
+  }
+  const repousseJusqua = Number(localStorage.getItem("soifRepousseeJusqua") || 0);
+  if (Date.now() < repousseJusqua) return;          // il a dit "plus tard"
+  if (!popup.classList.contains("cache")) {          // déjà affiché : on met juste le texte à jour
+    majTexteSoif(manque);
+    return;
+  }
+  majTexteSoif(manque);
+  popup.classList.remove("cache");
+  document.getElementById("soif-boire").focus();     // le bouton utile est prêt au clavier
+  envoyerAuQG("Rappel de la mascotte : boire de l'eau (retard d'environ " + manque + " L)");
+}
+
+function majTexteSoif(manque) {
+  document.getElementById("soif-detail").textContent =
+    "Tu as environ " + String(manque).replace(".", ",") + " L de retard pour cette heure-ci. Un verre maintenant, c'est déjà bien.";
+}
+
+// "J'ai bu 0,5 L" : on note l'eau (et le dessin se range tout seul s'il a rattrapé son retard)
+function boireDepuisSoif() {
+  boire();
+  const manque = eauAttendue() - eauBue;
+  if (manque >= 1) {
+    majTexteSoif(manque);
+    document.getElementById("soif-detail").textContent = "Bien joué ! " + document.getElementById("soif-detail").textContent;
+  }
+}
+
+// "Plus tard" ou la croix : on ne le remontre pas pendant 30 minutes
+function fermerSoif(repousser) {
+  document.getElementById("popup-soif").classList.add("cache");
+  if (repousser) localStorage.setItem("soifRepousseeJusqua", Date.now() + MINUTES_AVANT_RAPPEL * 60 * 1000);
+}
+
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape" && !document.getElementById("popup-soif").classList.contains("cache")) fermerSoif(true);
+});
+
+
+// -------------------------------------------------------------
+// 14. LA MASCOTTE PRÉVIENT QUAND LE CŒUR S'EMBALLE
+//    Pouls au-dessus de 130 (case rouge) : le dessin "Ton cœur s'emballe !"
+//    s'affiche, avec un cœur qui bat. Il se range tout seul quand le pouls
+//    redescend sous 110. "Je fais une pause" prévient le QG ;
+//    "Que faire ?" ouvre la fiche Coup de chaleur ; "Plus tard" = 10 minutes.
+// -------------------------------------------------------------
+function verifierPouls(valeur) {
+  const popup = document.getElementById("popup-pouls");
+  if (!popup) return;
+  const visible = !popup.classList.contains("cache");
+  if (valeur < 110) {                       // le pouls est redescendu
+    if (visible) popup.classList.add("cache");
+    return;
+  }
+  if (visible) { majTextePouls(valeur); return; }
+  if (valeur <= 130) return;                // on ne prévient qu'à partir du rouge
+  if (Date.now() < Number(localStorage.getItem("poulsRepousseJusqua") || 0)) return; // "plus tard"
+  majTextePouls(valeur);
+  popup.classList.remove("cache");
+  document.getElementById("pouls-pause").focus();
+}
+
+function majTextePouls(valeur) {
+  document.getElementById("pouls-detail").textContent =
+    "Ton pouls est à " + valeur + " battements par minute. Arrête l'effort, mets-toi à l'ombre et bois un peu.";
+}
+
+function fermerPouls(minutes) {
+  document.getElementById("popup-pouls").classList.add("cache");
+  if (minutes) localStorage.setItem("poulsRepousseJusqua", Date.now() + minutes * 60 * 1000);
+}
+
+// "Je fais une pause" : on prévient le QG, et on ne redemande pas avant 10 minutes
+function pausePouls() {
+  envoyerAuQG("L'explorateur fait une pause (pouls à " + pouls + ")");
+  fermerPouls(10);
+}
+
+// "Que faire ?" : la fiche de l'assistant de survie sur le coup de chaleur
+function aidePouls() {
+  fermerPouls(10);
+  afficherOnglet("assistant");
+  ouvrirFiche("coup-de-chaleur");
+}
+
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape" && !document.getElementById("popup-pouls").classList.contains("cache")) fermerPouls(10);
+});
+
+// ---------- Boutons de démo (onglet QG) ----------
+function simulerPoulsEleve() {
+  localStorage.removeItem("poulsRepousseJusqua");
+  pouls = 142;
+  mettreAJourSimulation();
+}
+
+function simulerSoif() {
+  localStorage.removeItem("soifRepousseeJusqua");
+  verifierSoif(3); // comme s'il avait 3 L de retard
+}
 
