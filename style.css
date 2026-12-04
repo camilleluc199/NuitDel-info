@@ -1294,3 +1294,34 @@ nav button {
 body.mascotte-reduite .jeux-pause-serpent { display: none; }
 /* onglets des fenêtres : des mots à la place des émojis */
 .fenetre-onglets button { font-size: 15px; padding-left: 2px; padding-right: 2px; }
+
+/* « En bref » en haut du cockpit */
+.resume-texte { font-size: 21px; font-weight: bold; text-align: center; margin: 10px 4px; }
+
+/* Bouton SOS visible partout, en bas à droite au-dessus de la barre d'onglets */
+.bouton-sos-partout {
+  position: fixed;
+  right: 12px;
+  bottom: 84px;
+  z-index: 1600;
+  width: 64px;
+  height: 64px;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 3px solid white;
+  background: #d10000;
+  color: white;
+  font-size: 18px;
+  font-weight: bold;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+}
+body { padding-bottom: 170px; }    /* le bas des pages n'est pas caché par le SOS */
+#popup-sos-rapide { z-index: 4000; }
+.sos-rapide-carte { text-align: center; }
+.sos-rapide-texte { color: #c8001e; font-size: 28px; font-weight: bold; margin: 10px 0; }
+.bouton-sos-rect { background: #d10000; color: white; border-color: #7a0000; }
+.sos-rapide-carte .petit { color: #333; }
+/* pas de serpent tout seul à côté d'un rectangle caché */
+.serpent-separateur:has(+ .cache), .cache + .serpent-separateur { display: none; }

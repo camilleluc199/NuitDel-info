@@ -20,7 +20,7 @@ servir le dossier comme un site : `python -m http.server 8000` puis `http://loca
 | Onglet | Rôle |
 |---|---|
 | 💬 **Assistant** | Assistant de survie hors ligne (IA frugale) : questions en français ou en anglais, réponses sourcées avec niveau de confiance, lecture à voix haute, conseils selon l'état du cockpit, mesures de frugalité. Voir [DEFI-IA-FRUGALE.md](DEFI-IA-FRUGALE.md) |
-| 🧭 **Cockpit** | 4 blocs : Météo (avec UV, froid de la nuit, rafales, risque de tempête de sable), Santé, Technologie (téléphone et robots), Position |
+| 🧭 **Cockpit** | En haut, **« En bref »** : une seule phrase (« Tout va bien » ou la chose à faire maintenant, la plus urgente d'abord) et un bouton vers la bonne fiche. Puis 4 blocs : Météo (avec UV, froid de la nuit, rafales, risque de tempête de sable), Santé, Technologie (téléphone et robots), Position |
 | ✅ **Tâches** | Tâches du jour avec heure limite, heure de réalisation, compteur et retards |
 | 🎒 **Sortie** | Calcul du paquetage (eau, nourriture, matériel), vérification que les batteries tiennent toute la sortie, bouton « Tout est prêt » |
 | 🧠 **Vigilance** | Test de réflexe, historique, détection d'une baisse, test automatique, alerte si pas de réponse |
@@ -141,6 +141,9 @@ Le petit serpent en haut à droite ouvre les **réglages de la mascotte** (au cl
 
 ## 🆘 SOS relié au QG
 
+Un **bouton SOS rouge est visible sur tous les onglets** (en bas à droite) : un seul geste, puis 3 secondes pour annuler en cas d'appui par erreur.
+
+
 Le bouton **SOS** (onglet Outils) déclenche l'envoi par **tous les canaux disponibles**, avec le suivi de chacun
 dans l'onglet QG :
 
@@ -170,7 +173,7 @@ du réseau. « Je vais bien : annuler le SOS » prévient le QG. Les autres aler
 - `info-intox.js` : module **Info ou Intox ?** (analyse statistique, logique, IA bayésienne, incertitude, ponts Cockpit/QG/Assistant)
 - `mascotte.js` : les réglages de la mascotte (niveau de parole, réduire) et ses réactions
 - `casino.js` : le jeu « Vrai ou Bluff ? » (cartes, IA du croupier, jetons)
-- `mascotte.svg`, `mascotte-soif.svg`, `mascotte-pouls.svg`, `mascotte-cartes.svg` : la mascotte de l'équipe (un serpent à cravate), sa version « N'oublie pas de boire de l'eau ! », sa version « Ton cœur s'emballe ! » sa version joueuse de cartes « Tu es un peu brelan ? Ce jeu va te détendre ! » et sa version gagnante avec la machine à sous (`mascotte-gagne.svg`), `mascotte-sortie.svg` (en costume noir et lunettes de soleil, quand le paquetage est calculé : « Ton robot et toi formez la paire d'as du désert, mes petits serpents. Courage pour cette future aventure ! »), `mascotte-vigilance.svg` (le serpent joueur de poker qui dit « Tu bluffes ou quoi ? » et donne le résultat du test de réflexes), et `serpent-long.svg` : le long serpent couché qui sépare les rectangles du cockpit
+- `mascotte.svg`, `mascotte-soif.svg`, `mascotte-pouls.svg`, `mascotte-cartes.svg` : la mascotte de l'équipe (un serpent à cravate), sa version « N'oublie pas de boire de l'eau ! », sa version « Ton cœur s'emballe ! » sa version joueuse de cartes « Tu es un peu brelan ? Ce jeu va te détendre ! » et sa version gagnante avec la machine à sous (`mascotte-gagne.svg`), `mascotte-sortie.svg` (en costume noir et lunettes de soleil, quand le paquetage est calculé : « Ton robot et toi formez la paire d'as du désert, mes petits serpents. Courage pour cette future aventure ! »), `mascotte-vigilance.svg` (le serpent joueur de poker qui dit « Tu bluffes ou quoi ? » et donne le résultat du test de réflexes), et `serpent-long.svg` : le long serpent couché qui sépare les rectangles de chaque onglet
 
 ---
 
@@ -182,7 +185,7 @@ du réseau. « Je vais bien : annuler le SOS » prévient le QG. Les autres aler
 ### ✨ Fonctionnalités du module
 Rangé dans l'onglet **Outils** (bloc « Rumeur ? », bouton « Rumeur ou réalité ? »), car un explorateur reçoit des messages radio, des rumeurs et des alertes qu'il doit vérifier avant d'agir. Relié à toutes les interfaces de l'application :
 1. **Analyse d'un message reçu :** l'explorateur colle ou tape un message radio, une rumeur ou une alerte ; le module repère les indices, calcule la fiabilité et affiche ce qui reste incertain.
-2. **Vérification en un clic depuis les autres écrans :** bouton **`🔍 Vérifier la fiabilité`** dans les fiches `i` du **Cockpit** (20 indicateurs réels, estimés ou simulés), sur les réponses de l'**Assistant** et bouton **`🔍 Vérifier`** sur chaque ligne du journal du **QG** — chaque clic ouvre directement « Rumeur ou réalité ? » avec l'analyse complète.
+2. **Vérification en un clic depuis les autres écrans :** bouton **« Vérifier cette info »** dans les fiches `i` du **Cockpit** (20 indicateurs réels, estimés ou simulés), sur les réponses de l'**Assistant** et bouton **« Vérifier »** sur chaque ligne du journal du **QG** — chaque clic ouvre directement « Rumeur ou réalité ? » avec l'analyse complète.
 3. **3 messages du terrain pour la démonstration :**
    - **1. Message radio du QG (fiable) :** tempête de sable annoncée, sourcée (station du camp, Open-Meteo), datée et nuancée.
    - **2. Rumeur alarmiste (intox) :** source secrète, chiffres impossibles (`120 %`, `78 °C` à l'ombre, démenti par la vraie météo), sophisme et conseil dangereux (aspirer le venin).

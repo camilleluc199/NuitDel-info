@@ -3458,16 +3458,17 @@ for (const titre of document.querySelectorAll(".onglet > h1")) {
   titre.prepend(serpent);
 }
 
-// Le long serpent à cravate entre chaque rectangle du cockpit
-const blocsCockpit = document.querySelectorAll("#cockpit > .bloc");
-for (let i = 1; i < blocsCockpit.length; i++) {
+// Le long serpent à cravate entre les rectangles, sur tous les onglets
+// (un serpent avant chaque rectangle qui suit directement un autre rectangle)
+for (const bloc of document.querySelectorAll(".onglet .bloc, #resultats-info")) {
+  const avant = bloc.previousElementSibling;
+  if (!avant || !avant.matches(".bloc, #resultats-info")) continue;
   const separateur = document.createElement("div");
   separateur.className = "serpent-separateur";
   separateur.setAttribute("aria-hidden", "true"); // c'est une décoration
   separateur.innerHTML = '<img src="serpent-long.svg" alt="">';
-  blocsCockpit[i].before(separateur);
+  bloc.before(separateur);
 }
-
 
 // -------------------------------------------------------------
 // 17. ONGLET JEUX : le mah-jong, pour se détendre
@@ -3736,4 +3737,78 @@ function jeuxEnPause() {
   }
   return Boolean(raison);
 }
+
+
+// -------------------------------------------------------------
+// 19. « EN BREF » : une seule phrase en haut du cockpit
+//     L'explorateur fatigué lit juste ça : tout va bien, ou LA chose à faire.
+//     On regarde toutes les cases du cockpit, les rouges d'abord.
+// -------------------------------------------------------------
+// ordre d'importance quand plusieurs cases sont de la même couleur
+const PRIORITE_RESUME = ["pouls", "activite", "vigilance-sante", "temp", "ciel", "sable", "eau", "dist-camp", "bat-tel", "uv", "nuit", "rafales", "vent", "humidite"];
+
+function majResume() {
+  const cases = [...document.querySelectorAll("#cockpit .meteo-mini .mini-valeur[id]")].map(v => v.id).filter(id => INFOS_CASES[id]);
+  const rang = id => { const r = PRIORITE_RESUME.indexOf(id); return r < 0 ? 99 : r; };
+  const rouges = cases.filter(id => etatCase(id) === "danger").sort((a, b) => rang(a) - rang(b));
+  const oranges = cases.filter(id => etatCase(id) === "attention").sort((a, b) => rang(a) - rang(b));
+  const texte = document.getElementById("resume-texte");
+  const bouton = document.getElementById("resume-bouton");
+  const pastille = document.getElementById("verdict-resume");
+
+  const urgente = rouges[0] || oranges[0];
+  if (!urgente) {
+    texte.textContent = "Tout va bien. Continue comme ça, et pense à boire.";
+    bouton.classList.add("cache");
+    pastille.style.background = "#2ecc40";
+    pastille.setAttribute("aria-label", "tout va bien");
+    return;
+  }
+  const etat = rouges[0] ? "danger" : "attention";
+  const autres = rouges.length + oranges.length - 1;
+  const info = INFOS_CASES[urgente];
+  texte.textContent = (etat === "danger" ? "À faire maintenant" : "À surveiller") + " (" + info.titre.toLowerCase() + ") : "
+    + (info.conseils[etat] || info.conseils.danger || "") + (autres > 0 ? " (+ " + autres + " autre" + (autres > 1 ? "s" : "") + " plus bas)" : "");
+  bouton.textContent = "Voir « " + info.titre + " »";
+  bouton.onclick = function () { ouvrirCase(urgente); };
+  bouton.classList.remove("cache");
+  pastille.style.background = etat === "danger" ? "red" : "orange";
+  pastille.setAttribute("aria-label", etat === "danger" ? "danger" : "attention");
+}
+setInterval(majResume, 3000);
+setTimeout(majResume, 1500);
+
+
+// -------------------------------------------------------------
+// 20. SOS PARTOUT : un seul geste, avec 3 secondes pour annuler
+//     (un appui par erreur ne déclenche pas les secours)
+// -------------------------------------------------------------
+let compteSos = 0;
+let minuteurSos = null;
+
+function sosRapide() {
+  if (!document.getElementById("popup-sos-rapide").classList.contains("cache")) return;
+  compteSos = 3;
+  document.getElementById("sos-rapide-texte").textContent = "SOS dans " + compteSos + " secondes…";
+  document.getElementById("popup-sos-rapide").classList.remove("cache");
+  document.getElementById("sos-rapide-annuler").focus();
+  minuteurSos = setInterval(function () {
+    compteSos--;
+    if (compteSos <= 0) { envoyerSosRapide(); return; }
+    document.getElementById("sos-rapide-texte").textContent = "SOS dans " + compteSos + " seconde" + (compteSos > 1 ? "s" : "") + "…";
+  }, 1000);
+}
+function envoyerSosRapide() {
+  clearInterval(minuteurSos);
+  document.getElementById("popup-sos-rapide").classList.add("cache");
+  lancerSOS();
+}
+function annulerSosRapide() {
+  clearInterval(minuteurSos);
+  document.getElementById("popup-sos-rapide").classList.add("cache");
+  document.getElementById("bouton-sos-partout").focus();
+}
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape" && !document.getElementById("popup-sos-rapide").classList.contains("cache")) annulerSosRapide();
+});
 

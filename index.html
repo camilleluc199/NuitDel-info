@@ -43,6 +43,17 @@
   </button>
 
   <!-- Bouton micro en haut à droite (sur tous les onglets) : l'assistant vocal -->
+  <!-- Bouton SOS visible sur tous les onglets : un seul geste, 3 secondes pour annuler -->
+  <button id="bouton-sos-partout" class="bouton-sos-partout" onclick="sosRapide()" aria-label="SOS : prévenir le QG (3 secondes pour annuler)">SOS</button>
+  <div id="popup-sos-rapide" class="popup-mascotte cache" role="alertdialog" aria-modal="true" aria-labelledby="sos-rapide-texte">
+    <div class="popup-carte popup-carte-sortie sos-rapide-carte">
+      <p id="sos-rapide-texte" class="sos-rapide-texte" aria-live="assertive">SOS dans 3 secondes…</p>
+      <p class="petit">Le QG va recevoir ta position, l'écran clignotera en morse.</p>
+      <button id="sos-rapide-maintenant" class="bouton-demander soif-bouton bouton-sos-rect" onclick="envoyerSosRapide()">Envoyer maintenant</button>
+      <button id="sos-rapide-annuler" class="bouton-demander soif-bouton bouton-sortie" onclick="annulerSosRapide()">Annuler</button>
+    </div>
+  </div>
+
   <!-- Petit serpent en haut à droite : les réglages de la mascotte (mascotte.js) -->
   <button id="bouton-mascotte" class="bouton-mascotte" onclick="ouvrirReglageMascotte()" aria-label="Réglages de la mascotte"></button>
 
@@ -91,6 +102,13 @@
   <!-- ========================================================= -->
   <section id="cockpit" class="onglet">
     <h1>Cockpit</h1>
+
+    <!-- EN BREF : une seule phrase pour l'explorateur fatigué (app.js, partie 19) -->
+    <section class="bloc resume-bloc" id="bloc-resume" aria-live="polite">
+      <h2 class="bloc-titre"><span id="verdict-resume" class="pastille" role="img" aria-label="en attente"></span>En bref</h2>
+      <p id="resume-texte" class="resume-texte">Je regarde la situation…</p>
+      <button id="resume-bouton" class="meteo-bouton cache"></button>
+    </section>
 
     <!-- ===== PRÉSENTATION MÉTÉO : "Le temps est-il bon ?" ===== -->
     <!-- Un grand rectangle gris (dégradé) pour tout le bloc -->
