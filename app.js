@@ -2042,7 +2042,7 @@ function afficherFenetreMateriel() {
 
 
 // -------------------------------------------------------------
-// 8. OUTILS : boussole, flèches vers le camp et l'hélisurface,
+// 8. OUTILS : boussole, flèche vers le camp,
 //    coucher du soleil, SOS, lampe. Tout marche SANS internet.
 // -------------------------------------------------------------
 
@@ -2212,7 +2212,7 @@ function majOutils() {
       colorer(id, "attention");
     }
     document.getElementById("aiguille-camp").style.display = "none";
-    document.getElementById("aiguille-heli").style.display = "none";
+    // (plus de flèche vers l'hélisurface sur la boussole : seulement le camp)
     texte.textContent = "Pas de GPS : impossible de calculer la direction du camp.";
   } else {
     // --- camp ---
@@ -2230,9 +2230,6 @@ function majOutils() {
     // --- hélisurface la plus proche ---
     const h = heliLaPlusProche(maPosition);
     const dirHeli = directionVers(maPosition, h.heli);
-    const aiguilleHeli = document.getElementById("aiguille-heli");
-    aiguilleHeli.style.display = "block";
-    aiguilleHeli.style.transform = "rotate(" + dirHeli + "deg)";
     document.getElementById("o-heli").textContent = km(h.distance);
     document.getElementById("o-heli-texte").textContent = "km " + pointCardinalCourt(dirHeli);
     if (h.distance > 50) colorer("o-heli", "danger");

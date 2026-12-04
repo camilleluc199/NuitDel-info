@@ -102,7 +102,7 @@ servie comme si elle venait du réseau. La phase « hors connexion » coupe le s
 | Rechargement de la page **hors connexion** | **0,11 s** (14 fichiers sur 14 servis depuis le téléphone, 455 Ko de réseau économisés) |
 | Requêtes réseau par question | **0** (mesuré pendant la question) |
 
-L'onglet **Assistant → Frugalité** affiche ces mesures en direct sur l'appareil utilisé.
+L'onglet **Assistant → Frugalité** (ligne repliée « Voir les mesures ») affiche ces mesures en direct sur l'appareil utilisé.
 
 ## 7. Une 2ᵉ IA frugale : le croupier « Vrai ou Bluff ? » (onglet Jeux)
 

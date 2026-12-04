@@ -153,8 +153,8 @@ const FICHES = [
       en: "When lost, the most important thing is to stop and not exhaust yourself walking at random.",
     },
     etapes: {
-      fr: ["Arrête-toi, assieds-toi à l'ombre et respire.", "Ouvre l'onglet Outils : la flèche orange montre le camp, la bleue l'hélisurface.", "Si le GPS ne marche pas, reviens sur tes traces tant qu'elles sont visibles.", "Économise ton énergie : marche tôt le matin ou en fin de journée.", "Si tu ne sais vraiment pas où aller : reste sur place et envoie un SOS."],
-      en: ["Stop, sit in the shade and breathe.", "Open the Tools tab: the orange arrow points to camp, the blue one to the helipad.", "If GPS fails, follow your tracks back while they are visible.", "Save energy: walk early morning or late afternoon.", "If you really don't know where to go: stay put and send an SOS."],
+      fr: ["Arrête-toi, assieds-toi à l'ombre et respire.", "Ouvre l'onglet Outils : la flèche orange de la boussole montre le camp.", "Si le GPS ne marche pas, reviens sur tes traces tant qu'elles sont visibles.", "Économise ton énergie : marche tôt le matin ou en fin de journée.", "Si tu ne sais vraiment pas où aller : reste sur place et envoie un SOS."],
+      en: ["Stop, sit in the shade and breathe.", "Open the Tools tab: the compass's orange arrow points to camp.", "If GPS fails, follow your tracks back while they are visible.", "Save energy: walk early morning or late afternoon.", "If you really don't know where to go: stay put and send an SOS."],
     },
     aEviter: { fr: ["Ne pas marcher au hasard en pleine chaleur."], en: ["Do not wander at random in the heat."] },
     source: "Guides de survie et de randonnée ; consignes des services de secours",

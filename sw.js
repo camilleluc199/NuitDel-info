@@ -4,7 +4,7 @@
 //  (le navigateur l'installe au premier passage sur le site)
 // =============================================================
 
-const VERSION = "cockpit-v21";   // changer ce nom force la mise à jour du cache
+const VERSION = "cockpit-v23";   // changer ce nom force la mise à jour du cache
 
 // les fichiers de l'appli, enregistrés dès l'installation
 const FICHIERS = [

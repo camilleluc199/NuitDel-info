@@ -1325,3 +1325,7 @@ body { padding-bottom: 170px; }    /* le bas des pages n'est pas caché par le S
 .sos-rapide-carte .petit { color: #333; }
 /* pas de serpent tout seul à côté d'un rectangle caché */
 .serpent-separateur:has(+ .cache), .cache + .serpent-separateur { display: none; }
+
+/* blocs repliés (pour le jury) : une ligne qu'on ouvre */
+.pliable summary { cursor: pointer; text-align: center; color: #ddd; padding: 8px 0; font-size: 17px; }
+.pliable[open] summary { margin-bottom: 8px; }

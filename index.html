@@ -69,7 +69,7 @@
         <input type="checkbox" id="mascotte-reduite" onchange="changerReduiteMascotte(this.checked)">
         Réduire la mascotte (messages sans les dessins)
       </label>
-      <p class="petit reglage-note">Pour ta sécurité, les urgences vitales (SOS, pouls dangereux, pas de réponse au test) s'affichent toujours. Ton choix est gardé dans le téléphone.</p>
+      <p class="petit reglage-note">Les urgences vitales s'affichent toujours. Ton choix est gardé dans le téléphone.</p>
       <button class="bouton-demander soif-bouton bouton-sortie" onclick="fermerReglageMascotte()">OK</button>
     </div>
   </div>
@@ -317,7 +317,7 @@
 
     <section class="bloc">
       <h2 class="bloc-titre">Demander</h2>
-      <p class="petit centre">Pose ta question, même sans internet. Ta question reste dans le téléphone.</p>
+      <p class="petit centre">Pose ta question, même sans internet.</p>
 
       <div class="assistant-langue" role="group" aria-label="Langue des réponses">
         <button data-langue="auto" class="actif" aria-pressed="true" onclick="choisirLangue('auto')">Auto</button>
@@ -349,12 +349,14 @@
 
     <section class="bloc">
       <h2 class="bloc-titre">Pour maintenant</h2>
-      <p class="petit centre">L'assistant regarde le cockpit et propose les fiches utiles.</p>
+      <p class="petit centre">Les fiches utiles selon le cockpit.</p>
       <ul id="conseils-maintenant" class="fenetre-jours"></ul>
     </section>
 
     <section class="bloc">
       <h2 class="bloc-titre">Frugalité</h2>
+      <details class="pliable">
+        <summary>Voir les mesures (pour le jury)</summary>
       <div class="meteo-cadre">
         <div class="meteo-ligne">
           <div class="meteo-mini">
@@ -380,6 +382,7 @@
         </div>
       </div>
       <p id="m-details" class="petit centre"></p>
+      </details>
     </section>
   </section>
 
@@ -491,7 +494,7 @@
 
     <section class="bloc">
       <h2 class="bloc-titre"><span id="verdict-vigilance" class="pastille" role="img" aria-label="en attente"></span>Réflexes</h2>
-      <p class="petit centre">Appuie sur « Commencer », puis touche le rond dès qu'il devient vert.</p>
+      <p class="petit centre">Touche le rond dès qu'il devient vert.</p>
       <!-- le rond marche aussi au clavier (touche Entrée ou Espace) -->
       <div id="rond" role="button" tabindex="0" aria-label="Rond du test : à toucher quand il devient vert"></div>
       <p id="resultat-test" class="centre resultat"></p>
@@ -580,7 +583,7 @@
     <!-- Messagerie : laisser une note au QG -->
     <section class="bloc">
       <h2 class="bloc-titre">Messages</h2>
-      <p class="petit centre">Laisse une note au QG. Sans réseau, elle attend et part dès que le réseau revient.</p>
+      <p class="petit centre">Une note pour le QG. Sans réseau, elle part plus tard.</p>
 
       <div class="suggestions" aria-label="Messages rapides">
         <button class="puce" onclick="messageRapide('Tout va bien au camp.')">Tout va bien</button>
@@ -600,7 +603,9 @@
 
     <section class="bloc">
       <h2 class="bloc-titre">Liaison QG</h2>
-      <p class="petit centre">Où partent le SOS et les alertes. Sans réglage, ils restent dans le journal ci-dessous.</p>
+      <details class="pliable">
+        <summary>Régler où partent le SOS et les alertes</summary>
+      <p class="petit centre">Sans réglage, tout reste dans le journal ci-dessous.</p>
       <label class="champ-station">Adresse du serveur du QG
         <input id="adresse-qg" type="url" placeholder="https://ntfy.sh/nom-secret-du-qg" autocomplete="off">
       </label>
@@ -610,23 +615,27 @@
       <button class="meteo-bouton" onclick="enregistrerLiaisonQG()">Enregistrer</button>
       <button class="meteo-bouton" onclick="testerLiaisonQG()">Envoyer un message de test</button>
       <p id="liaison-message" class="petit centre message-connexion" aria-live="polite"></p>
-      <p class="petit centre">Exemple gratuit : installer l'appli ntfy sur le téléphone du QG et s'abonner au même nom secret.</p>
+      <p class="petit centre">Exemple gratuit : l'appli ntfy sur le téléphone du QG, abonnée au même nom secret.</p>
+      </details>
     </section>
 
     <section class="bloc">
       <h2 class="bloc-titre">Démo</h2>
-      <p class="petit centre">Pour montrer les alertes au jury.</p>
+      <details class="pliable">
+        <summary>Boutons de démonstration (pour le jury)</summary>
+      <p class="petit centre">Chaque bouton déclenche une fausse alerte.</p>
       <button class="meteo-bouton" onclick="simulerOrage()">Simuler un orage</button>
       <button class="meteo-bouton" onclick="simulerChaleur()">Simuler 52 °C</button>
       <button class="meteo-bouton" onclick="simulerSerpent()">Simuler un serpent</button>
       <button class="meteo-bouton" onclick="simulerTempeteSable()">Simuler une tempête de sable</button>
       <button class="meteo-bouton" onclick="simulerPoulsEleve()">Simuler un pouls élevé</button>
       <button class="meteo-bouton" onclick="simulerSoif()">Simuler la soif</button>
+      </details>
     </section>
 
     <section class="bloc">
       <h2 class="bloc-titre">Journal</h2>
-      <p class="petit centre">Ce que le QG reçoit de l'explorateur (le plus récent en haut).</p>
+      <p class="petit centre">Ce que le QG a reçu, le plus récent en haut.</p>
       <ul id="journal-qg" class="fenetre-jours"></ul>
     </section>
   </section>
@@ -650,7 +659,7 @@
 
     <section class="bloc jeu-bloc" id="bloc-bluff">
       <h2 class="bloc-titre">Vrai ou Bluff ?</h2>
-      <p class="petit centre">Le serpent-croupier affirme une règle de survie. Mise tes jetons : vrai ou bluff ? Il choisit ses cartes selon ta situation et tes erreurs.</p>
+      <p class="petit centre">Le croupier affirme une règle de survie : vrai ou bluff ? Mise tes jetons.</p>
 
       <div class="meteo-cadre">
         <div class="meteo-ligne">
@@ -713,7 +722,7 @@
 
     <section class="bloc jeu-bloc">
       <h2 class="bloc-titre">Mah-jong</h2>
-      <p class="petit centre">Retire les tuiles par paires identiques. Une tuile est libre quand rien n'est posé dessus et que son côté gauche ou droit est dégagé.</p>
+      <p class="petit centre">Retire les paires identiques. Une tuile est libre si rien n'est dessus et qu'un côté est dégagé.</p>
 
       <div class="meteo-cadre">
         <div class="meteo-ligne">
@@ -785,7 +794,7 @@
       <h2 class="bloc-titre"><span id="verdict-outils" class="pastille" role="img" aria-label="en attente"></span>Orientation</h2>
       <p class="petit centre" id="conseil-outils"></p>
 
-      <!-- La boussole : le cadran tourne, les flèches montrent le camp et l'hélisurface -->
+      <!-- La boussole : le cadran tourne, la flèche orange montre le camp -->
       <div class="boussole" aria-hidden="true">
         <div class="repere"></div> <!-- petit triangle blanc = devant toi -->
         <div id="cadran" class="cadran">
@@ -793,14 +802,12 @@
           <span class="cardinal est">E</span>
           <span class="cardinal sud">S</span>
           <span class="cardinal ouest">O</span>
-          <div id="aiguille-heli" class="aiguille"><span class="pointe pointe-heli"></span></div>
           <div id="aiguille-camp" class="aiguille"><span class="pointe pointe-camp"></span></div>
           <div class="centre-boussole"></div>
         </div>
       </div>
       <p class="petit centre legende">
-        <span class="forme forme-triangle mini-forme" style="--couleur:orange"></span> camp
-        <span class="forme forme-triangle mini-forme" style="--couleur:#4da3ff"></span> hélisurface
+        <span class="forme forme-triangle mini-forme" style="--couleur:orange"></span> direction du camp
       </p>
       <!-- la direction écrite en toutes lettres (lue par les lecteurs d'écran) -->
       <p id="texte-direction" class="centre resultat" aria-live="polite"></p>
@@ -835,13 +842,13 @@
     <section class="bloc">
       <h2 class="bloc-titre">Urgence</h2>
       <button class="bouton-sos" onclick="lancerSOS()">SOS</button>
-      <p class="petit centre">L'écran clignote en morse, le téléphone vibre et bipe, et ta position part au QG.</p>
+      <p class="petit centre">Écran en morse, vibration, et ta position part au QG.</p>
       <button class="meteo-bouton" onclick="allumerLampe()">Lampe (écran blanc)</button>
     </section>
     <!-- Rumeur ou réalité ? : vérifier une alerte reçue (module info-intox.js) -->
     <section class="bloc">
       <h2 class="bloc-titre">Rumeur ?</h2>
-      <p class="petit centre">Un message radio, une rumeur au camp, une alerte transmise : avant d'agir, vérifie si c'est une rumeur ou la réalité. L'appli compare aussi avec la vraie météo du cockpit.</p>
+      <p class="petit centre">Message radio, rumeur, alerte : vérifie avant d'agir.</p>
       <button class="meteo-bouton" onclick="afficherOnglet('info-intox')">Rumeur ou réalité ? Vérifier un message</button>
     </section>
   </section>
@@ -858,7 +865,7 @@
         <span id="verdict-info" class="pastille" role="img" aria-label="en attente"></span>Vérifier
       </h2>
       <p id="titre-verdict-info" class="petit centre info-verdict">Un message à vérifier ?</p>
-      <p class="petit centre" id="resume-info">Un message radio, une rumeur entendue au camp, une alerte transmise par quelqu'un : avant d'agir, vérifie si c'est fiable.</p>
+      <p class="petit centre" id="resume-info">Message radio, rumeur, alerte : vérifie avant d'agir.</p>
 
       <p id="provenance-info" class="info-provenance cache"></p>
 
@@ -880,7 +887,7 @@
 
       <details class="info-details-llm">
         <summary>Enrichir avec une IA générative (Gemini API, facultatif) — <span id="badge-llm-actif" class="simule">IA en ligne : désactivée</span></summary>
-        <p class="petit">Par défaut, le module fonctionne 100 % localement via notre classifieur Bayésien Naïf et l'analyse statistique/logique. Tu peux optionnellement ajouter une clé API Google Gemini (stockée uniquement dans ton navigateur).</p>
+        <p class="petit">Facultatif : avec une clé Google Gemini (gardée dans ton téléphone), une IA en ligne complète l'analyse. Sans clé, tout reste local.</p>
         <label for="cle-gemini">Clé API Gemini (optionnelle) :</label>
         <input type="password" id="cle-gemini" placeholder="AIza...">
         <button type="button" class="mini-bouton" onclick="sauvegarderCleGemini()">Enregistrer la clé</button>
@@ -946,9 +953,12 @@
 
       <section class="bloc">
         <h2 class="bloc-titre">Le calcul</h2>
+      <details class="pliable">
+        <summary>Voir le calcul détaillé</summary>
         <p id="formule-detail" class="info-formule"></p>
         <div id="bayes-mots" class="info-bayes-mots"></div>
         <div id="llm-analyse-box" class="cache info-llm-box"></div>
+      </details>
       </section>
 
       <section class="bloc">

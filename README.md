@@ -24,8 +24,8 @@ servir le dossier comme un site : `python -m http.server 8000` puis `http://loca
 | ✅ **Tâches** | Tâches du jour avec heure limite, heure de réalisation, compteur et retards |
 | 🎒 **Sortie** | Calcul du paquetage (eau, nourriture, matériel), vérification que les batteries tiennent toute la sortie, bouton « Tout est prêt » |
 | 🧠 **Vigilance** | Test de réflexe, historique, détection d'une baisse, test automatique, alerte si pas de réponse |
-| 📡 **QG** | Petit rond en haut à gauche de chaque onglet, avec un badge pour les alertes non vues. Messagerie pour laisser des notes au QG (messages rapides, brouillon gardé, envoi différé sans réseau). Journal de tout ce qui est envoyé au QG, file d'attente hors ligne (les messages partent au retour du réseau, les alertes en premier), boutons de démo (orage, chaleur, serpent, tempête de sable) |
-| 🧰 **Outils** | Boussole avec flèches vers le camp et l'hélisurface, direction écrite en toutes lettres, coucher du soleil calculé hors ligne, SOS en morse (écran, vibration, son, position au QG), lampe |
+| 📡 **QG** | Petit rond en haut à gauche de chaque onglet, avec un badge pour les alertes non vues. Messagerie pour laisser des notes au QG (messages rapides, brouillon gardé, envoi différé sans réseau). Journal de tout ce qui est envoyé au QG, file d'attente hors ligne (les messages partent au retour du réseau, les alertes en premier), boutons de démo repliés dans « Boutons de démonstration » (orage, chaleur, serpent, tempête de sable, pouls, soif) |
+| 🧰 **Outils** | Boussole avec une flèche vers le camp (distance de l'hélisurface la plus proche dans une case), direction écrite en toutes lettres, coucher du soleil calculé hors ligne, SOS en morse (écran, vibration, son, position au QG), lampe |
 | 🔍 **Rumeur ou réalité ?** (dans Outils) | **Défi A2TS — Info ou intox ?** Vérifier un message radio, une rumeur ou une alerte avant d'agir (aussi depuis les fiches du Cockpit, le QG et l'Assistant) : maths explicables, IA bayésienne, comparaison avec la vraie météo |
 
 Chaque onglet suit la même présentation : de grands rectangles en dégradé de gris, un titre
