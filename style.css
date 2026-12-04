@@ -943,3 +943,6 @@ nav button { font-size: 11px; }        /* 7 onglets : un peu plus petit pour que
 /* le long serpent entre les rectangles du cockpit */
 .serpent-separateur { margin: -6px auto -4px; max-width: 440px; padding: 0 6px; }
 .serpent-separateur img { display: block; width: 100%; height: auto; }
+/* la fenêtre du serpent en costume (onglet Sortie) */
+.popup-carte-sortie { border-color: #111; }
+.bouton-sortie { background: #111; color: white; }

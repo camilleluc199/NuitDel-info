@@ -1416,7 +1416,19 @@ function preparerSortie() {
   document.getElementById("message-depart").textContent = "";
   verifierPret();
   envoyerAuQG("Préparation de sortie : " + jours + " jour(s), difficulté " + difficulte);
+
+  // le paquetage est calculé : le serpent en costume encourage l'explorateur
+  document.getElementById("popup-sortie").classList.remove("cache");
+  document.getElementById("sortie-ok").focus();
 }
+
+function fermerSortie() {
+  document.getElementById("popup-sortie").classList.add("cache");
+  document.getElementById("bloc-paquetage").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape" && !document.getElementById("popup-sortie").classList.contains("cache")) fermerSortie();
+});
 
 // Le bouton "Tout est prêt" n'est cliquable que si tout est coché ET les batteries OK
 function verifierPret() {

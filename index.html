@@ -864,6 +864,17 @@
   <!-- ========================================================= -->
   <!-- LA MASCOTTE RAPPELLE DE BOIRE (s'affiche si la case Eau est orange ou rouge) -->
   <!-- ========================================================= -->
+  <!-- Le serpent en costume félicite l'explorateur quand le paquetage est calculé (onglet Sortie) -->
+  <div id="popup-sortie" class="popup-mascotte cache" role="dialog" aria-modal="true" aria-labelledby="sortie-titre">
+    <div class="popup-carte popup-carte-sortie">
+      <button class="fenetre-fermer" onclick="fermerSortie()" aria-label="Fermer">✕</button>
+      <img class="popup-dessin" src="mascotte-sortie.svg" alt="La mascotte en costume noir et lunettes de soleil, avec une paire d'as, dit : Ton robot et toi formez la paire d'as du désert, mes petits serpents. Courage pour cette future aventure !">
+      <p id="sortie-titre" class="pour-lecteur">Ton robot et toi formez la paire d'as du désert, mes petits serpents. Courage pour cette future aventure !</p>
+      <p class="soif-detail">Ton paquetage est prêt : coche le matériel au fur et à mesure.</p>
+      <button id="sortie-ok" class="bouton-demander soif-bouton bouton-sortie" onclick="fermerSortie()">Voir mon paquetage</button>
+    </div>
+  </div>
+
   <div id="popup-soif" class="popup-mascotte cache" role="dialog" aria-modal="true" aria-labelledby="soif-titre" aria-describedby="soif-detail">
     <div class="popup-carte">
       <button class="fenetre-fermer" onclick="fermerSoif(true)" aria-label="Fermer le rappel (il reviendra dans 30 minutes)">✕</button>

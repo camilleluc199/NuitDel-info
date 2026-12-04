@@ -137,7 +137,7 @@ du réseau. « Je vais bien : annuler le SOS » prévient le QG. Les autres aler
 - `connaissances.js` : les 22 fiches de survie (français et anglais, avec sources)
 - `sw.js`, `manifest.json`, `icone.svg` : application installable et utilisable hors ligne
 - `DEFI-IA-FRUGALE.md` : documentation du défi « IA frugale » (méthode, mesures, démonstration)
-- `mascotte.svg`, `mascotte-soif.svg`, `mascotte-pouls.svg`, `mascotte-cartes.svg` : la mascotte de l'équipe (un serpent à cravate), sa version « N'oublie pas de boire de l'eau ! », sa version « Ton cœur s'emballe ! » sa version joueuse de cartes « Tu es un peu brelan ? Ce jeu va te détendre ! » et sa version gagnante avec la machine à sous (`mascotte-gagne.svg`), et `serpent-long.svg` : le long serpent couché qui sépare les rectangles du cockpit
+- `mascotte.svg`, `mascotte-soif.svg`, `mascotte-pouls.svg`, `mascotte-cartes.svg` : la mascotte de l'équipe (un serpent à cravate), sa version « N'oublie pas de boire de l'eau ! », sa version « Ton cœur s'emballe ! » sa version joueuse de cartes « Tu es un peu brelan ? Ce jeu va te détendre ! » et sa version gagnante avec la machine à sous (`mascotte-gagne.svg`), `mascotte-sortie.svg` (en costume noir et lunettes de soleil, quand le paquetage est calculé : « Ton robot et toi formez la paire d'as du désert, mes petits serpents. Courage pour cette future aventure ! »), et `serpent-long.svg` : le long serpent couché qui sépare les rectangles du cockpit
 
 ## 🛠️ Technologies
 
