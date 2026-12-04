@@ -120,6 +120,8 @@ L'IA du croupier est frugale (hors ligne, quelques millisecondes) et **explique 
 3. **Elle joue contre toi** : si tu réponds souvent « Vrai », elle bluffe plus (et inversement).
 4. **Tirage à la roulette** : la carte est tirée au hasard, pondérée par ces scores.
 
+**La sécurité d'abord** : les jeux se mettent en pause quand la batterie du téléphone passe sous 30 % (on la garde pour le GPS et le SOS) ou quand un danger important est en rouge dans le cockpit ; le serpent explique pourquoi.
+
 Les **jetons** n'ont aucune valeur réelle et ne s'achètent pas : ils récompensent les bons réflexes (boire, tâches, test de vigilance, départ validé). Ils servent à miser, et une partie de mah-jong coûte 5 jetons. 5 bonnes réponses de suite déclenchent le jackpot (la machine à sous GAGNÉ). Chaque réponse renvoie vers la fiche de l'assistant qui l'explique.
 
 ## 🐍 Défi mascotte : réglages et réactions (`mascotte.js`)

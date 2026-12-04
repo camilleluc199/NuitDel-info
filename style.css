@@ -1275,3 +1275,22 @@ nav button {
 /* le titre de l onglet Info ou Intox est long : un peu plus petit */
 #info-intox > h1 { font-size: 24px; line-height: 28px; }
 .info-retour { margin: -6px 0 12px; }
+
+/* « Rumeur ou réalité ? » : même style que les autres onglets */
+.info-verdict { font-size: 19px; font-weight: bold; color: white; }
+#info-intox .meteo-bouton { width: 100%; max-width: 360px; display: block; margin: 8px auto; }
+#info-intox .info-actions, #info-intox .info-demos { display: block; }
+#info-intox textarea { width: 100%; box-sizing: border-box; border-radius: 12px; padding: 10px; font-size: 16px; background: #222; color: white; border: 2px solid #999; }
+#info-intox .info-formule { font-family: inherit; color: #ddd; background: #222; border: none; border-left: 8px solid gray; border-radius: 0; }
+#info-intox .bayes-tag { background: #222; color: white; border: none; border-left: 6px solid gray; border-radius: 0; }
+#info-intox .bayes-tag.pos { border-left-color: green; }
+#info-intox .bayes-tag.neg { border-left-color: red; }
+#liste-indices .j-valeur { font-style: italic; color: #ddd; text-align: right; }
+#info-intox .meteo-ligne:has(#case-fiab) { grid-template-columns: 1fr 1fr; margin-bottom: 6px; }
+/* Jeux en pause */
+.jeux-pause { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
+.jeux-pause-serpent { flex-shrink: 0; width: 80px; height: 78px; }
+.jeux-pause-serpent svg { width: 100%; height: 100%; }
+body.mascotte-reduite .jeux-pause-serpent { display: none; }
+/* onglets des fenêtres : des mots à la place des émojis */
+.fenetre-onglets button { font-size: 15px; padding-left: 2px; padding-right: 2px; }

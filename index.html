@@ -620,7 +620,17 @@
     <h1>Jeux</h1>
 
     <!-- VRAI OU BLUFF ? : le croupier IA (casino.js) -->
-    <section class="bloc" id="bloc-bluff">
+    <!-- Jeux en pause : batterie faible ou danger en cours (app.js, jeuxEnPause) -->
+    <section class="bloc cache" id="bloc-jeux-pause">
+      <h2 class="bloc-titre"><span class="pastille" style="background:red" role="img" aria-label="pause"></span>Jeux en pause</h2>
+      <div class="jeux-pause">
+        <span id="jeux-pause-serpent" class="jeux-pause-serpent" aria-hidden="true"></span>
+        <p id="jeux-pause-texte" class="notif-texte"></p>
+      </div>
+      <button id="jeux-pause-bouton" class="meteo-bouton" onclick="afficherOnglet('cockpit')">Voir le cockpit</button>
+    </section>
+
+    <section class="bloc jeu-bloc" id="bloc-bluff">
       <h2 class="bloc-titre">Vrai ou Bluff ?</h2>
       <p class="petit centre">Le serpent-croupier affirme une règle de survie. Mise tes jetons : vrai ou bluff ? Il choisit ses cartes selon ta situation et tes erreurs.</p>
 
@@ -683,7 +693,7 @@
       <p id="vb-dernier-gain" class="petit centre"></p>
     </section>
 
-    <section class="bloc">
+    <section class="bloc jeu-bloc">
       <h2 class="bloc-titre">Mah-jong</h2>
       <p class="petit centre">Retire les tuiles par paires identiques. Une tuile est libre quand rien n'est posé dessus et que son côté gauche ou droit est dégagé.</p>
 
@@ -829,14 +839,8 @@
       <h2 class="bloc-titre">
         <span id="verdict-info" class="pastille" role="img" aria-label="en attente"></span>Vérifier
       </h2>
-      <header class="meteo-entete">
-        <p class="meteo-grand-titre" id="titre-verdict-info">Un message à vérifier ?</p>
-        <p class="meteo-lieu">
-          <span class="reel">IA BAYES + STATS</span>
-          <span id="badge-llm-actif" class="simule">LLM OPTIONNEL : OFF</span>
-        </p>
-        <p class="petit" id="resume-info">Un message radio, une rumeur entendue au camp, une alerte transmise par quelqu'un : avant d'agir, vérifie si c'est fiable.</p>
-      </header>
+      <p id="titre-verdict-info" class="petit centre info-verdict">Un message à vérifier ?</p>
+      <p class="petit centre" id="resume-info">Un message radio, une rumeur entendue au camp, une alerte transmise par quelqu'un : avant d'agir, vérifie si c'est fiable.</p>
 
       <p id="provenance-info" class="info-provenance cache"></p>
 
@@ -844,20 +848,20 @@
       <textarea id="texte-info" rows="5" placeholder="Ex : « Il paraît qu'il va faire 60 °C cet après-midi… »"></textarea>
 
       <div class="info-actions">
-        <button type="button" class="meteo-bouton info-btn-principal" onclick="lancerAnalyseInfo()">Analyser la fiabilité</button>
-        <button type="button" class="mini-bouton" onclick="effacerAnalyseInfo()">Effacer</button>
-        <button type="button" class="mini-bouton" onclick="ouvrirFenetreMethode()">Méthode &amp; limites</button>
+        <button type="button" class="meteo-bouton" onclick="lancerAnalyseInfo()">Analyser la fiabilité</button>
+        <button type="button" class="meteo-bouton" onclick="effacerAnalyseInfo()">Effacer</button>
+        <button type="button" class="meteo-bouton" onclick="ouvrirFenetreMethode()">Méthode &amp; limites</button>
       </div>
 
-      <p class="fenetre-soustitre" style="margin-top:12px;">OU ESSAYER AVEC 3 MESSAGES DU TERRAIN</p>
+      <p class="separateur centre">Ou essaie avec 3 messages du terrain :</p>
       <div class="info-demos">
-        <button type="button" class="mini-bouton info-demo-btn" onclick="chargerExempleInfo('fiable')">1. Message radio du QG</button>
-        <button type="button" class="mini-bouton info-demo-btn" onclick="chargerExempleInfo('intox')">2. Rumeur alarmiste</button>
-        <button type="button" class="mini-bouton info-demo-btn" onclick="chargerExempleInfo('incertain')">3. Rumeur à vérifier</button>
+        <button type="button" class="meteo-bouton info-demo-btn" onclick="chargerExempleInfo('fiable')">1. Message radio du QG</button>
+        <button type="button" class="meteo-bouton info-demo-btn" onclick="chargerExempleInfo('intox')">2. Rumeur alarmiste</button>
+        <button type="button" class="meteo-bouton info-demo-btn" onclick="chargerExempleInfo('incertain')">3. Rumeur à vérifier</button>
       </div>
 
       <details class="info-details-llm">
-        <summary>Enrichir avec une IA générative (Gemini API, facultatif)</summary>
+        <summary>Enrichir avec une IA générative (Gemini API, facultatif) — <span id="badge-llm-actif" class="simule">IA en ligne : désactivée</span></summary>
         <p class="petit">Par défaut, le module fonctionne 100 % localement via notre classifieur Bayésien Naïf et l'analyse statistique/logique. Tu peux optionnellement ajouter une clé API Google Gemini (stockée uniquement dans ton navigateur).</p>
         <label for="cle-gemini">Clé API Gemini (optionnelle) :</label>
         <input type="password" id="cle-gemini" placeholder="AIza...">
@@ -869,49 +873,43 @@
     <!-- Résultats détaillés (cachés avant la première analyse) -->
     <div id="resultats-info" class="cache">
       <section class="bloc">
-        <h2 class="bloc-titre">Scores &amp; Incertitude</h2>
+        <h2 class="bloc-titre">Scores</h2>
         <div class="meteo-cadre">
-          <div class="info-jauges">
-            <div class="info-jauge-bloc">
-              <div class="info-jauge-label">
-                <span>Score de fiabilité : <strong id="score-global">--</strong> / 100</span>
-                <span id="intervalle-confiance" class="petit">--</span>
-              </div>
-              <div class="j-barre info-barre-grande">
-                <div id="barre-fiabilite" class="j-rempli"></div>
-              </div>
+          <div class="meteo-ligne">
+            <div id="case-fiab" class="meteo-mini">
+              <span class="mini-titre">Fiabilité</span>
+              <span id="score-global" class="mini-valeur">--</span>
+              <span id="intervalle-confiance" class="mini-unite">/ 100</span>
             </div>
-            <div class="info-jauge-bloc">
-              <div class="info-jauge-label">
-                <span>Indice d'incertitude : <strong id="score-incertitude">--</strong> %</span>
-                <span id="niveau-incertitude" class="petit">--</span>
-              </div>
-              <div class="j-barre info-barre-grande">
-                <div id="barre-incertitude" class="j-rempli"></div>
-              </div>
+            <div id="case-incert" class="meteo-mini">
+              <span class="mini-titre">Incertitude</span>
+              <span id="score-incertitude" class="mini-valeur">--</span>
+              <span id="niveau-incertitude" class="mini-unite">%</span>
             </div>
           </div>
+          <!-- les anciennes jauges, gardées cachées (le calcul les remplit toujours) -->
+          <div class="cache"><div id="barre-fiabilite"></div><div id="barre-incertitude"></div></div>
 
-          <div class="meteo-ligne" style="margin-top:10px;">
+          <div class="meteo-ligne">
             <div id="case-src" class="meteo-mini">
               <span class="mini-titre">Sources</span>
               <span id="score-src" class="mini-valeur">--</span>
-              <span class="mini-unite">/ 100 (×0,30)</span>
+              <span class="mini-unite">/ 100</span>
             </div>
             <div id="case-ton" class="meteo-mini">
               <span class="mini-titre">Ton / Biais</span>
               <span id="score-ton" class="mini-valeur">--</span>
-              <span class="mini-unite">/ 100 (×0,25)</span>
+              <span class="mini-unite">/ 100</span>
             </div>
             <div id="case-log" class="meteo-mini">
               <span class="mini-titre">Logique</span>
               <span id="score-log" class="mini-valeur">--</span>
-              <span class="mini-unite">/ 100 (×0,20)</span>
+              <span class="mini-unite">/ 100</span>
             </div>
             <div id="case-ia" class="meteo-mini">
-              <span class="mini-titre">IA Bayes</span>
+              <span class="mini-titre">IA</span>
               <span id="score-ia" class="mini-valeur">--</span>
-              <span class="mini-unite">/ 100 (×0,25)</span>
+              <span class="mini-unite">/ 100</span>
             </div>
           </div>
         </div>
@@ -929,7 +927,7 @@
       </section>
 
       <section class="bloc">
-        <h2 class="bloc-titre">Maths &amp; IA</h2>
+        <h2 class="bloc-titre">Le calcul</h2>
         <p id="formule-detail" class="info-formule"></p>
         <div id="bayes-mots" class="info-bayes-mots"></div>
         <div id="llm-analyse-box" class="cache info-llm-box"></div>
@@ -937,10 +935,10 @@
 
       <section class="bloc">
         <h2 class="bloc-titre">Esprit critique</h2>
-        <p class="fenetre-soustitre">CE QUI RESTE INCERTAIN</p>
+        <p class="separateur">Ce qui reste incertain</p>
         <ul id="liste-incertitudes" class="info-puces"></ul>
 
-        <p class="fenetre-soustitre" style="margin-top:14px;">QUESTIONS RÉFLEXES À SE POSER</p>
+        <p class="separateur">Questions à se poser</p>
         <ul id="liste-questions" class="info-puces"></ul>
 
         <button type="button" class="meteo-bouton" onclick="envoyerRapportInfoQG()">Transmettre cette analyse au QG</button>
@@ -964,14 +962,14 @@
     </header>
 
     <div class="fenetre-boite">
-      <p class="fenetre-soustitre">🕘 ARCHIVES ET PRÉVISIONS JOUR PAR JOUR</p>
+      <p class="fenetre-soustitre">ARCHIVES ET PRÉVISIONS JOUR PAR JOUR</p>
 
       <!-- Onglets pour changer de donnée -->
       <div class="fenetre-onglets">
-        <button data-type="ciel" onclick="choisirDonnee('ciel')" aria-label="Ciel">☁️</button>
-        <button data-type="temp" onclick="choisirDonnee('temp')" aria-label="Température">🌡️</button>
-        <button data-type="humidite" onclick="choisirDonnee('humidite')" aria-label="Humidité">💧</button>
-        <button data-type="vent" onclick="choisirDonnee('vent')" aria-label="Vent">🌬️</button>
+        <button data-type="ciel" onclick="choisirDonnee('ciel')" aria-label="Ciel">Ciel</button>
+        <button data-type="temp" onclick="choisirDonnee('temp')" aria-label="Température">Temp.</button>
+        <button data-type="humidite" onclick="choisirDonnee('humidite')" aria-label="Humidité">Humidité</button>
+        <button data-type="vent" onclick="choisirDonnee('vent')" aria-label="Vent">Vent</button>
       </div>
       <p id="fenetre-donnee" class="fenetre-donnee">--</p>
 
@@ -991,12 +989,12 @@
     </header>
 
     <div class="fenetre-boite">
-      <p class="fenetre-soustitre">🕘 DERNIÈRES MESURES</p>
+      <p class="fenetre-soustitre">DERNIÈRES MESURES</p>
       <div class="fenetre-onglets onglets-sante">
-        <button data-type="pouls" onclick="choisirSante('pouls')" aria-label="Pouls">❤️</button>
-        <button data-type="eau" onclick="choisirSante('eau')" aria-label="Eau bue">💧</button>
-        <button data-type="vigilance" onclick="choisirSante('vigilance')" aria-label="Vigilance">🧠</button>
-        <button data-type="activite" onclick="choisirSante('activite')" aria-label="Activité">🏃</button>
+        <button data-type="pouls" onclick="choisirSante('pouls')" aria-label="Pouls">Pouls</button>
+        <button data-type="eau" onclick="choisirSante('eau')" aria-label="Eau bue">Eau</button>
+        <button data-type="vigilance" onclick="choisirSante('vigilance')" aria-label="Vigilance">Réflexes</button>
+        <button data-type="activite" onclick="choisirSante('activite')" aria-label="Activité">Activité</button>
       </div>
       <p id="sante-donnee" class="fenetre-donnee">--</p>
       <ul id="sante-liste" class="fenetre-jours"></ul>
@@ -1038,18 +1036,18 @@
     </header>
 
     <div class="fenetre-boite">
-      <p class="fenetre-soustitre">🗺️ CARTE ET ITINÉRAIRE</p>
+      <p class="fenetre-soustitre">CARTE ET ITINÉRAIRE</p>
       <div class="fenetre-onglets trois">
-        <button data-type="carte" onclick="choisirPosition('carte')" aria-label="Carte">🗺️</button>
-        <button data-type="details" onclick="choisirPosition('details')" aria-label="Détails GPS">📍</button>
-        <button data-type="itineraire" onclick="choisirPosition('itineraire')" aria-label="Itinéraire">🧭</button>
+        <button data-type="carte" onclick="choisirPosition('carte')" aria-label="Carte">Carte</button>
+        <button data-type="details" onclick="choisirPosition('details')" aria-label="Détails GPS">GPS</button>
+        <button data-type="itineraire" onclick="choisirPosition('itineraire')" aria-label="Itinéraire">Trajet</button>
       </div>
       <p id="position-donnee" class="fenetre-donnee">--</p>
 
       <!-- La carte (créée par app.js) -->
       <div id="zone-carte">
         <div id="carte-gps"></div>
-        <p class="petit">📍 Moi — ⛺ camp — 🚁 hélisurfaces — ligne rouge en pointillés = itinéraire prévu.</p>
+        <p class="petit">Marqueurs : moi, le camp et les hélisurfaces (touche un marqueur pour son nom). Ligne rouge en pointillés = itinéraire prévu.</p>
       </div>
       <ul id="position-liste" class="fenetre-jours"></ul>
     </div>

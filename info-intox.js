@@ -189,11 +189,11 @@ function majBadgeLLM() {
   const statut = document.getElementById("statut-cle-gemini");
   if (!badge) return;
   if (cle.trim().length > 10) {
-    badge.textContent = "LLM OPTIONNEL : ON";
+    badge.textContent = "IA en ligne : activée";
     badge.className = "reel";
     if (statut) statut.textContent = "Clé enregistrée localement.";
   } else {
-    badge.textContent = "LLM OPTIONNEL : OFF";
+    badge.textContent = "IA en ligne : désactivée";
     badge.className = "simule";
     if (statut) statut.textContent = "Aucune clé enregistrée (mode 100 % local actif).";
   }
@@ -805,28 +805,23 @@ function lancerAnalyseInfo(provenanceOptionnelle) {
   const synthese = calculerSynthese(resSrc, resTon, resLog, resIA);
   const recul = genererIncertitudesEtQuestions(resSrc, resTon, resLog, resIA, synthese);
 
-  let icone = "⚠️";
   let etat = "attention";
   let titre = "Douteux ou à recouper";
   let resume = "Plusieurs éléments restent fragiles, simulés ou manquants.";
 
   if (resSrc.estDonneeSimulee) {
-    icone = "🔘";
     etat = "attention";
     titre = "Information simulée (non mesurée)";
     resume = "Cette donnée provient d'une simulation de l'application : fiable pour tester, mais pas comme mesure réelle.";
   } else if (synthese.incertitude >= 60 && synthese.scoreGlobal >= 40 && synthese.scoreGlobal < 75) {
-    icone = "❓";
     etat = "attention";
     titre = "Difficile à vérifier (incertitude élevée)";
     resume = "Le ton semble mesuré mais les preuves vérifiables manquent pour trancher.";
   } else if (synthese.scoreGlobal >= 70) {
-    icone = "✅";
     etat = "ok";
     titre = "Plausible et bien sourcé";
     resume = "Les indices de méthode, de nuance et de sourçage sont favorables (à confirmer à la source).";
   } else if (synthese.scoreGlobal < 45) {
-    icone = "❌";
     etat = "danger";
     titre = "Forte suspicion d'intox";
     resume = "Signaux d'alarme rhétoriques, manque de sources fiables ou incohérences logiques.";
@@ -842,8 +837,8 @@ function lancerAnalyseInfo(provenanceOptionnelle) {
   const maxInt = borner(synthese.scoreGlobal + synthese.marge, 0, 100);
 
   document.getElementById("score-global").textContent = synthese.scoreGlobal;
-  document.getElementById("intervalle-confiance").textContent =
-    "intervalle estimé [" + minInt + " – " + maxInt + "]";
+  document.getElementById("intervalle-confiance").textContent = "entre " + minInt + " et " + maxInt;
+  majCaseCritere("case-fiab", "score-global", synthese.scoreGlobal); // case verte / orange / rouge
 
   const barreF = document.getElementById("barre-fiabilite");
   barreF.style.width = synthese.scoreGlobal + "%";
@@ -853,7 +848,11 @@ function lancerAnalyseInfo(provenanceOptionnelle) {
   document.getElementById("score-incertitude").textContent = synthese.incertitude;
   const nivInc =
     synthese.incertitude >= 60 ? "ÉLEVÉE" : (synthese.incertitude >= 35 ? "MODÉRÉE" : "FAIBLE");
-  document.getElementById("niveau-incertitude").textContent = "Incertitude " + nivInc;
+  document.getElementById("niveau-incertitude").textContent = "% (" + nivInc.toLowerCase() + ")";
+  // incertitude : vert si faible, orange si modérée, rouge si élevée
+  const caseIncert = document.getElementById("case-incert");
+  caseIncert.classList.remove("ok", "attention", "danger");
+  caseIncert.classList.add(synthese.incertitude >= 60 ? "danger" : synthese.incertitude >= 35 ? "attention" : "ok");
 
   const barreU = document.getElementById("barre-incertitude");
   barreU.style.width = synthese.incertitude + "%";
@@ -873,31 +872,34 @@ function lancerAnalyseInfo(provenanceOptionnelle) {
   if (tousIndices.length === 0) {
     ulIndices.innerHTML = '<li class="jour attention"><span class="j-label">Aucun marqueur fort repéré (texte trop neutre ou court).</span></li>';
   } else {
-    const vus = new Set();
-    let htmlInd = "";
+    // on regroupe les indices du même type : une ligne courte par type, avec les mots repérés
+    const groupes = new Map();
     for (const ind of tousIndices) {
-      const cle = ind.label + "|" + ind.extrait;
-      if (vus.has(cle)) continue;
-      vus.add(cle);
-      const etatInd = ind.type === "pos" ? "ok" : (ind.type === "neg" ? "danger" : "attention");
+      if (!groupes.has(ind.label)) groupes.set(ind.label, { ind: ind, extraits: [] });
+      const g = groupes.get(ind.label);
+      if (!g.extraits.includes(ind.extrait)) g.extraits.push(ind.extrait);
+    }
+    let htmlInd = "";
+    for (const g of groupes.values()) {
+      const etatInd = g.ind.type === "pos" ? "ok" : (g.ind.type === "neg" ? "danger" : "attention");
       htmlInd +=
-        '<li class="jour ' + etatInd + '">' +
-        '<span class="j-label"><strong>' + echapperHtml(ind.label) + '</strong> — ' +
-        echapperHtml(ind.detail) + ' <em>(« ' + echapperHtml(ind.extrait) + ' »)</em></span>' +
+        '<li class="jour ' + etatInd + '" title="' + echapperHtml(g.ind.detail) + '">' +
+        '<span class="j-label">' + echapperHtml(g.ind.label) + '</span>' +
+        '<span class="j-valeur j-petit">« ' + g.extraits.map(echapperHtml).join(" », « ") + ' »</span>' +
         "</li>";
     }
     ulIndices.innerHTML = htmlInd;
   }
 
+  // en mots simples (la formule complète est dans « Méthode & limites »)
   document.getElementById("formule-detail").textContent =
-    "F = 0,30×" + resSrc.score + " + 0,25×" + resTon.score + " + 0,20×" + resLog.score +
-    " + 0,25×" + resIA.score + " = " + synthese.scoreGlobal + "/100  |  " +
-    "Bayes Σ LLR = " + resIA.sommeLLR.toFixed(2) + " → P(Fiable|texte) = " +
-    (resIA.probaFiable * 100).toFixed(1) + " %";
+    "Fiabilité = 30 % sources (" + resSrc.score + ") + 25 % ton (" + resTon.score + ") + 20 % logique (" + resLog.score +
+    ") + 25 % IA (" + resIA.score + ") = " + synthese.scoreGlobal + "/100. " +
+    "Selon l'IA, il y a " + Math.round(resIA.probaFiable * 100) + " % de chances que ce message soit fiable.";
 
   const bayesDiv = document.getElementById("bayes-mots");
   if (resIA.traitsTrouves.length === 0) {
-    bayesDiv.innerHTML = '<span class="petit">Aucun trait lexical du vocabulaire bayésien activé (probabilité a priori = 50 %).</span>';
+    bayesDiv.innerHTML = '<span class="petit">Aucun mot repéré par l’IA : elle ne penche ni d’un côté ni de l’autre (50 %).</span>';
   } else {
     bayesDiv.innerHTML = resIA.traitsTrouves
       .slice()
@@ -905,8 +907,8 @@ function lancerAnalyseInfo(provenanceOptionnelle) {
       .map(t => {
         const cls = t.llr >= 0 ? "pos" : "neg";
         const signe = t.llr >= 0 ? "+" : "";
-        return '<span class="bayes-tag ' + cls + '">' +
-          echapperHtml(t.libelle) + " (LLR " + signe + t.llr.toFixed(2) + ")</span>";
+        return '<span class="bayes-tag ' + cls + '" title="LLR ' + signe + t.llr.toFixed(2) + '">' +
+          echapperHtml(t.libelle) + (t.llr >= 0 ? " : plutôt fiable" : " : plutôt intox") + "</span>";
       })
       .join("");
   }

@@ -23,7 +23,12 @@ function afficherOnglet(nom) {
   }
   window.scrollTo(0, 0);
   if (nom === "outils") majOutils();
-  if (nom === "jeux") { dessinerMahjong(); ouvrirAccueilJeux(); } // la mascotte accueille l'explorateur (partie 17)
+  if (nom === "jeux") {
+    // pas de jeux si la batterie est faible ou si un danger est en cours (la sécurité d'abord)
+    if (jeuxEnPause()) return;
+    dessinerMahjong();
+    ouvrirAccueilJeux(); // la mascotte accueille l'explorateur (partie 17)
+  }
   if (nom === "assistant") { majConseilsDuMoment(); majMesures(); } // fonctions de assistant.js
   mascotteArriveeOnglet(nom); // la mascotte réagit à l'arrivée sur l'onglet (mascotte.js)
 
@@ -413,9 +418,9 @@ let carte = null;
 if (typeof L !== "undefined") {
   carte = L.map("carte-gps").setView([NAMIB.lat, NAMIB.lon], 9);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(carte);
-  L.marker([NAMIB.lat, NAMIB.lon]).addTo(carte).bindPopup("⛺ Camp de base (Namib)");
+  L.marker([NAMIB.lat, NAMIB.lon]).addTo(carte).bindPopup("Camp de base (Namib)");
   for (const h of HELISURFACES) {
-    L.marker([h.lat, h.lon]).addTo(carte).bindPopup("🚁 " + h.nom);
+    L.marker([h.lat, h.lon]).addTo(carte).bindPopup("Hélisurface : " + h.nom);
   }
   // ligne rouge en pointillés pour l'itinéraire
   L.polyline(ITINERAIRE, { color: "red", dashArray: "8 8" }).addTo(carte);
@@ -455,7 +460,7 @@ function majPosition() {
       colorer(id, "attention");
     }
     document.getElementById("gps-texte").textContent = "pas de GPS";
-    document.getElementById("conseil-position").textContent = "📡 Pas de position : sors à découvert ou vérifie les autorisations.";
+    document.getElementById("conseil-position").textContent = "Pas de position : sors à découvert ou vérifie les autorisations.";
     return;
   }
 
@@ -514,7 +519,7 @@ if (navigator.geolocation) {
       // on place (ou déplace) le point "Moi" sur la carte
       if (carte === null) return; // pas de carte
       if (marqueurMoi === null) {
-        marqueurMoi = L.marker([maPosition.lat, maPosition.lon]).addTo(carte).bindPopup("📍 Moi");
+        marqueurMoi = L.marker([maPosition.lat, maPosition.lon]).addTo(carte).bindPopup("Moi");
       } else {
         marqueurMoi.setLatLng([maPosition.lat, maPosition.lon]);
       }
@@ -577,7 +582,7 @@ function afficherFenetrePosition() {
   let html = "";
 
   if (positionChoisie === "carte") {
-    document.getElementById("position-donnee").textContent = "🗺️ Carte";
+    document.getElementById("position-donnee").textContent = "Carte";
     zoneCarte.classList.remove("cache");
     if (carte !== null) {
       // la carte était cachée : il faut lui dire de recalculer sa taille
@@ -592,7 +597,7 @@ function afficherFenetrePosition() {
   zoneCarte.classList.add("cache");
 
   if (positionChoisie === "details") {
-    document.getElementById("position-donnee").textContent = "📍 Détails du GPS (données réelles)";
+    document.getElementById("position-donnee").textContent = "Détails du GPS (données réelles)";
     if (maPosition === null) {
       html = lignePosition("GPS", erreurGPS, "attention");
     } else {
@@ -605,7 +610,7 @@ function afficherFenetrePosition() {
       html += lignePosition("Dernière position", heureGPS, "ok");
     }
   } else {
-    document.getElementById("position-donnee").textContent = "🧭 Itinéraire du raid et distances";
+    document.getElementById("position-donnee").textContent = "Itinéraire du raid et distances";
     const depart = maPosition || NAMIB;
     if (maPosition === null) html += '<li class="separateur">Pas de GPS : distances calculées depuis le camp.</li>';
 
@@ -613,7 +618,7 @@ function afficherFenetrePosition() {
     // le dernier point de l'itinéraire = retour au camp, on ne le répète pas
     for (let i = 0; i < ITINERAIRE.length - 1; i++) {
       const point = { lat: ITINERAIRE[i][0], lon: ITINERAIRE[i][1] };
-      const nom = i === 0 ? "⛺ Camp (départ et arrivée)" : "🚩 Étape " + i;
+      const nom = i === 0 ? "Camp (départ et arrivée)" : "Étape " + i;
       const d = distanceKm(depart, point);
       html += lignePosition(nom, km(d) + " km", d < 0.5 ? "ok" : "attention");
     }
@@ -621,7 +626,7 @@ function afficherFenetrePosition() {
     html += '<li class="separateur">Hélisurfaces (évacuation) :</li>';
     for (const h of HELISURFACES) {
       const d = distanceKm(depart, h);
-      html += lignePosition("🚁 " + h.nom, km(d) + " km", d > 50 ? "danger" : (d > 20 ? "attention" : "ok"));
+      html += lignePosition("Hélisurface " + h.nom, km(d) + " km", d > 50 ? "danger" : (d > 20 ? "attention" : "ok"));
     }
   }
   ul.innerHTML = html;
@@ -876,14 +881,7 @@ let boutonQuiAOuvert = null;  // pour remettre le focus au bon endroit en ferman
 
 // Juste l'icône du temps (sans le texte)
 function iconeMeteo(code) {
-  if (code === 0) return "☀️";
-  if (code <= 2) return "🌤️";
-  if (code === 3) return "☁️";
-  if (code <= 48) return "🌫️";
-  if (code <= 67) return "🌧️";
-  if (code <= 77) return "❄️";
-  if (code <= 82) return "🌦️";
-  return "⛈️";
+  return formeMeteo(code); // les mêmes formes géométriques que dans le cockpit (pas d'émojis)
 }
 
 // État d'une valeur : mêmes seuils que les cases du cockpit
@@ -1010,8 +1008,8 @@ function afficherFenetre() {
   // --- 3. On dessine les lignes ---
   let html = "";
   for (const l of lignes) {
-    if (l.decalage === lignes[0].decalage && l.decalage < 0) html += '<li class="separateur">📜 Archives</li>';
-    if (l.decalage === 0) html += '<li class="separateur">🔮 Aujourd\'hui et prévisions</li>';
+    if (l.decalage === lignes[0].decalage && l.decalage < 0) html += '<li class="separateur">Archives</li>';
+    if (l.decalage === 0) html += '<li class="separateur">Aujourd\'hui et prévisions</li>';
 
     const gauche = (l.min - echelleMin) / largeur * 100;
     const taille = Math.max(3, (l.max - l.min) / largeur * 100);
@@ -1815,7 +1813,7 @@ function choisirSante(type) {
 
 function afficherFenetreSante() {
   document.getElementById("sante-actuel").textContent =
-    "❤️ " + pouls + " bpm | 💧 " + eauBue + " L | " + document.getElementById("conseil-sante").textContent;
+    "Pouls " + pouls + " bpm | eau bue " + eauBue + " L | " + document.getElementById("conseil-sante").textContent;
 
   // Pour chaque onglet : le titre, les lignes { heure, valeur, texte, etat }, et le maximum de la barre
   let titre = "";
@@ -3705,3 +3703,37 @@ window.addEventListener("resize", function () {
 // on remet la case "Ne plus me le dire" comme l'explorateur l'avait laissée, et on prépare une partie
 document.getElementById("jeux-ne-plus").checked = localStorage.getItem("jeuxAccueilMasque") === "oui";
 nouvellePartieMahjong();
+
+
+// -------------------------------------------------------------
+// 18. JEUX EN PAUSE : la sécurité passe avant le jeu
+//     L'appli demande d'économiser la batterie (GPS, SOS) : on ne joue pas
+//     sous 30 %, ni pendant un danger (case rouge importante dans le cockpit).
+// -------------------------------------------------------------
+const BATTERIE_MIN_JEUX = 30;
+const DANGERS_SANS_JEU = ["temp", "pouls", "sable", "ciel", "vigilance-sante", "activite", "ch2019", "dist-camp"];
+
+function raisonPauseJeux() {
+  if (batterieTelephone !== null && batterieTelephone < BATTERIE_MIN_JEUX) {
+    return { texte: "Ta batterie est à " + batterieTelephone + " %. Garde-la pour le GPS et le SOS : les jeux reviennent au-dessus de " + BATTERIE_MIN_JEUX + " %.", accessoire: "batterie" };
+  }
+  for (const id of DANGERS_SANS_JEU) {
+    if (etatCase(id) === "danger") {
+      return { texte: "Danger en cours : « " + INFOS_CASES[id].titre + " » est en rouge dans le cockpit. Occupe-toi d'abord de ta sécurité, on jouera après.", accessoire: "exclamation" };
+    }
+  }
+  return null;
+}
+
+// Affiche la pause (et cache les jeux) si besoin ; renvoie true si les jeux sont en pause
+function jeuxEnPause() {
+  const raison = raisonPauseJeux();
+  document.getElementById("bloc-jeux-pause").classList.toggle("cache", !raison);
+  for (const bloc of document.querySelectorAll("#jeux .jeu-bloc")) bloc.classList.toggle("cache", Boolean(raison));
+  if (raison) {
+    document.getElementById("jeux-pause-texte").textContent = raison.texte;
+    document.getElementById("jeux-pause-serpent").innerHTML = dessinSerpent(raison.accessoire);
+  }
+  return Boolean(raison);
+}
+
