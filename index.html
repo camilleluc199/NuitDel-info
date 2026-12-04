@@ -11,6 +11,11 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
   <link rel="stylesheet" href="style.css">
+
+  <!-- Application installable et utilisable hors ligne (PWA) -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icone.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#2a2a2a">
 </head>
 <body>
 
@@ -28,6 +33,30 @@
     QG
     <span id="badge-qg" class="badge-qg cache">0</span>
   </button>
+
+  <!-- Bouton micro en haut à droite (sur tous les onglets) : l'assistant vocal -->
+  <button id="bouton-voix" class="bouton-voix" onclick="ecouterCommande()" aria-label="Assistant vocal : parler">
+    <span class="micro" aria-hidden="true"></span>
+  </button>
+
+  <!-- Panneau de l'assistant vocal (en bas de l'écran) -->
+  <div id="panneau-voix" class="panneau-voix cache" role="dialog" aria-label="Assistant vocal">
+    <div class="panneau-voix-haut">
+      <strong>Assistant vocal</strong>
+      <button class="fenetre-fermer panneau-voix-fermer" onclick="fermerPanneauVoix()" aria-label="Fermer l'assistant vocal">✕</button>
+    </div>
+    <p id="voix-etat" class="voix-etat" aria-live="assertive"></p>
+    <p id="voix-entendu" class="petit"></p>
+    <p id="voix-reponse" class="voix-reponse" aria-live="polite"></p>
+    <button id="voix-annuler-sos" class="bouton-sos-petit cache" onclick="annulerSOSVocal(true)">Annuler le SOS</button>
+    <form class="assistant-form" onsubmit="return commandeTapee()">
+      <label for="voix-texte" class="pour-lecteur">Écrire une commande</label>
+      <input id="voix-texte" type="text" placeholder="Ou écris : envoie un message au QG…" autocomplete="off">
+      <button type="submit" class="bouton-demander">OK</button>
+    </form>
+    <button class="meteo-bouton" onclick="ecouterCommande()">Parler</button>
+    <p class="petit centre">Exemples : « Envoie un message au QG : je rentre », « SOS », « Quel temps fait-il ? », « Où est le camp ? »</p>
+  </div>
 
   <!-- ========================================================= -->
   <!-- ONGLET 1 : COCKPIT                                         -->
@@ -235,6 +264,79 @@
   </section>
 
   <!-- ========================================================= -->
+  <!-- ONGLET ASSISTANT : l'assistant de survie (IA frugale, marche hors ligne) -->
+  <!-- ========================================================= -->
+  <section id="assistant" class="onglet cache">
+    <h1>Assistant</h1>
+
+    <section class="bloc">
+      <h2 class="bloc-titre">Demander</h2>
+      <p class="petit centre">Pose ta question, même sans internet. Ta question reste dans le téléphone.</p>
+
+      <div class="assistant-langue" role="group" aria-label="Langue des réponses">
+        <button data-langue="auto" class="actif" aria-pressed="true" onclick="choisirLangue('auto')">Auto</button>
+        <button data-langue="fr" aria-pressed="false" onclick="choisirLangue('fr')">Français</button>
+        <button data-langue="en" aria-pressed="false" onclick="choisirLangue('en')">English</button>
+      </div>
+
+      <form class="assistant-form" onsubmit="return poserQuestion()">
+        <label for="question" class="pour-lecteur">Ta question</label>
+        <input id="question" type="text" placeholder="Ex : j'ai été mordu par un serpent" autocomplete="off">
+        <button type="submit" class="bouton-demander">Demander</button>
+      </form>
+      <button class="meteo-bouton" onclick="ecouterQuestion()">Poser la question à voix haute</button>
+      <p id="message-micro" class="petit centre" aria-live="polite"></p>
+
+      <p class="petit centre">Sujets fréquents :</p>
+      <div id="suggestions" class="suggestions"></div>
+    </section>
+
+    <!-- La réponse (apparaît après une question) -->
+    <section id="bloc-reponse" class="bloc cache" aria-live="polite">
+      <h2 id="r-titre" class="bloc-titre" tabindex="-1">Réponse</h2>
+      <p id="r-confiance" class="r-confiance"></p>
+      <div id="r-contenu"></div>
+      <p id="r-pourquoi" class="petit"></p>
+      <p id="r-avertissement" class="petit centre"></p>
+    </section>
+
+    <section class="bloc">
+      <h2 class="bloc-titre">Pour maintenant</h2>
+      <p class="petit centre">L'assistant regarde le cockpit et propose les fiches utiles.</p>
+      <ul id="conseils-maintenant" class="fenetre-jours"></ul>
+    </section>
+
+    <section class="bloc">
+      <h2 class="bloc-titre">Frugalité</h2>
+      <div class="meteo-cadre">
+        <div class="meteo-ligne">
+          <div class="meteo-mini">
+            <span class="mini-titre">Base</span>
+            <span id="m-base" class="mini-valeur">--</span>
+            <span class="mini-unite">Ko</span>
+          </div>
+          <div class="meteo-mini">
+            <span class="mini-titre">Réponse</span>
+            <span id="m-temps" class="mini-valeur petite-valeur">--</span>
+            <span class="mini-unite">ms</span>
+          </div>
+          <div class="meteo-mini">
+            <span class="mini-titre">Mémoire</span>
+            <span id="m-memoire" class="mini-valeur petite-valeur">--</span>
+            <span id="m-memoire-texte" class="mini-unite">Mo</span>
+          </div>
+          <div class="meteo-mini">
+            <span class="mini-titre">Hors ligne</span>
+            <span id="m-horsligne" class="mini-valeur">--</span>
+            <span id="m-horsligne-texte" class="mini-unite"></span>
+          </div>
+        </div>
+      </div>
+      <p id="m-details" class="petit centre"></p>
+    </section>
+  </section>
+
+  <!-- ========================================================= -->
   <!-- ONGLET 2 : TÂCHES DU JOUR                                  -->
   <!-- ========================================================= -->
   <section id="taches" class="onglet cache">
@@ -392,6 +494,14 @@
   <section id="qg" class="onglet cache">
     <h1>QG</h1>
 
+    <!-- SOS en cours (caché quand il n'y a pas de SOS) -->
+    <section id="bloc-sos" class="bloc bloc-sos cache" aria-live="assertive">
+      <h2 class="bloc-titre"><span class="pastille danger" role="img" aria-label="danger"></span>SOS</h2>
+      <p id="sos-etat" class="centre resultat"></p>
+      <ul id="sos-details" class="fenetre-jours"></ul>
+      <div id="sos-actions"></div>
+    </section>
+
     <section class="bloc">
       <h2 class="bloc-titre"><span id="verdict-qg" class="pastille" role="img" aria-label="en attente"></span>Star Command</h2>
       <div class="meteo-cadre" data-verdict="verdict-qg">
@@ -418,6 +528,42 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- Messagerie : laisser une note au QG -->
+    <section class="bloc">
+      <h2 class="bloc-titre">Messages</h2>
+      <p class="petit centre">Laisse une note au QG. Sans réseau, elle attend et part dès que le réseau revient.</p>
+
+      <div class="suggestions" aria-label="Messages rapides">
+        <button class="puce" onclick="messageRapide('Tout va bien au camp.')">Tout va bien</button>
+        <button class="puce" onclick="messageRapide('Je pars en sortie.')">Je pars en sortie</button>
+        <button class="puce" onclick="messageRapide('Je rentre au camp.')">Je rentre au camp</button>
+        <button class="puce" onclick="messageRapide('Besoin de matériel : ')">Besoin de matériel</button>
+      </div>
+
+      <label for="note-qg" class="pour-lecteur">Ta note pour le QG</label>
+      <textarea id="note-qg" class="note-qg" maxlength="300" rows="4" placeholder="Écris ta note pour le QG…" oninput="majNoteEnCours()"></textarea>
+      <p class="petit compteur-note"><span id="compteur-note">0</span> / 300 caractères (un message court coûte moins cher par satellite)</p>
+      <button class="meteo-bouton" onclick="envoyerNote()">Envoyer au QG</button>
+
+      <ul id="liste-notes" class="fenetre-jours"></ul>
+      <button id="bouton-effacer-notes" class="meteo-bouton cache" onclick="effacerNotes()">Effacer l'historique des notes</button>
+    </section>
+
+    <section class="bloc">
+      <h2 class="bloc-titre">Liaison QG</h2>
+      <p class="petit centre">Où partent le SOS et les alertes. Sans réglage, ils restent dans le journal ci-dessous.</p>
+      <label class="champ-station">Adresse du serveur du QG
+        <input id="adresse-qg" type="url" placeholder="https://ntfy.sh/nom-secret-du-qg" autocomplete="off">
+      </label>
+      <label class="champ-station">Téléphone du QG (pour le SMS de secours)
+        <input id="telephone-qg" type="tel" placeholder="+264 81 000 0000" autocomplete="off">
+      </label>
+      <button class="meteo-bouton" onclick="enregistrerLiaisonQG()">Enregistrer</button>
+      <button class="meteo-bouton" onclick="testerLiaisonQG()">Envoyer un message de test</button>
+      <p id="liaison-message" class="petit centre message-connexion" aria-live="polite"></p>
+      <p class="petit centre">Exemple gratuit : installer l'appli ntfy sur le téléphone du QG et s'abonner au même nom secret.</p>
     </section>
 
     <section class="bloc">
@@ -567,11 +713,12 @@
     </header>
 
     <div class="fenetre-boite">
-      <p class="fenetre-soustitre">🔧 DÉTAILS ET COMMANDES</p>
-      <div class="fenetre-onglets trois">
-        <button data-type="telephone" onclick="choisirMateriel('telephone')" aria-label="Téléphone">📱</button>
-        <button data-type="qrx" onclick="choisirMateriel('qrx')" aria-label="Robot QrX16">🚙</button>
-        <button data-type="ch2019" onclick="choisirMateriel('ch2019')" aria-label="Robot CH2019">🐍</button>
+      <p class="fenetre-soustitre">DÉTAILS, COMMANDES ET CONNEXIONS</p>
+      <div class="fenetre-onglets onglets-texte">
+        <button data-type="telephone" onclick="choisirMateriel('telephone')">Téléphone</button>
+        <button data-type="qrx" onclick="choisirMateriel('qrx')">QrX16</button>
+        <button data-type="ch2019" onclick="choisirMateriel('ch2019')">CH2019</button>
+        <button data-type="connexions" onclick="choisirMateriel('connexions')">Connexions</button>
       </div>
       <p id="materiel-donnee" class="fenetre-donnee">--</p>
       <ul id="materiel-liste" class="fenetre-jours"></ul>
@@ -644,12 +791,16 @@
   <nav>
     <!-- chaque onglet a sa forme géométrique -->
     <button data-onglet="cockpit" class="actif" onclick="afficherOnglet('cockpit')"><span class="forme forme-cercle" style="--couleur:#4da3ff"></span><br>Cockpit</button>
+    <button data-onglet="assistant" onclick="afficherOnglet('assistant')"><span class="forme forme-anneau" style="--couleur:#4dd0e1"></span><br>Assistant</button>
     <button data-onglet="taches" onclick="afficherOnglet('taches')"><span class="forme forme-carre" style="--couleur:#2ecc40"></span><br>Tâches</button>
     <button data-onglet="sortie" onclick="afficherOnglet('sortie')"><span class="forme forme-triangle" style="--couleur:orange"></span><br>Sortie</button>
     <button data-onglet="vigilance" onclick="afficherOnglet('vigilance')"><span class="forme forme-losange" style="--couleur:#c77dff"></span><br>Vigilance</button>
     <button data-onglet="outils" onclick="afficherOnglet('outils')"><span class="forme forme-ovale" style="--couleur:#f4c430"></span><br>Outils</button>
   </nav>
 
+  <script src="connaissances.js"></script> <!-- les fiches de l'assistant -->
   <script src="app.js"></script>
+  <script src="assistant.js"></script>      <!-- l'assistant de survie (IA frugale) -->
+  <script src="voix.js"></script>           <!-- l'assistant vocal (commandes parlées) -->
 </body>
 </html>

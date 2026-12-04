@@ -22,6 +22,7 @@ function afficherOnglet(nom) {
   }
   window.scrollTo(0, 0);
   if (nom === "outils") majOutils();
+  if (nom === "assistant") { majConseilsDuMoment(); majMesures(); } // fonctions de assistant.js
 
   // le rond QG : allumé quand on est sur le QG, et les alertes deviennent "vues"
   document.getElementById("bouton-qg").classList.toggle("actif", nom === "qg");
@@ -166,6 +167,12 @@ let nbMessagesQG = 0;
 let nbAlertesQG = 0;
 let alertesNonLues = 0; // pour le badge du petit rond QG
 
+// Liaison avec le QG (partie 11) : déclarée ici car les alertes l'utilisent dès le démarrage
+let adresseServeurQG = localStorage.getItem("adresseServeurQG") || "";
+let telephoneQG = localStorage.getItem("telephoneQG") || "";
+let fileServeur = [];   // alertes à envoyer au serveur quand le réseau revient
+const sos = { actif: false, debut: "", envois: 0, statutServeur: "", statutStation: "", minuteur: null };
+
 // ---------- File d'attente : sans réseau, les messages attendent ----------
 // (comme une boîte d'envoi d'emails ; en vrai ils partiraient par satellite)
 let fileQG = [];
@@ -204,6 +211,10 @@ function majBadgeQG() {
 function envoyerAuQG(texte) {
   const estUneAlerte = texte.startsWith("ALERTE");
   nbMessagesQG++;
+  if (estUneAlerte && !texte.includes("SOS")) {
+    // une alerte part aussi vers le serveur du QG (s'il est réglé) ; le SOS a son propre envoi
+    transmettreAlerteServeur(texte.replace("ALERTE : ", ""));
+  }
   if (estUneAlerte) {
     nbAlertesQG++;
     // si on n'est pas déjà sur l'onglet QG, c'est une alerte "pas encore vue"
@@ -566,58 +577,77 @@ function chargerMeteo() {
   fetch(url)
     .then(reponse => reponse.json())
     .then(function (donnees) {
-      derniereMeteo = donnees;
-      document.getElementById("maj-meteo").textContent = "Mise à jour à " + heureMaintenant();
-
-      const temp = Math.round(donnees.current.temperature_2m);
-      const humidite = donnees.current.relative_humidity_2m;
-      const vent = Math.round(donnees.current.wind_speed_10m);
-      const code = donnees.current.weather_code;
-
-      afficherCiel(code);
-      afficherTemperature(temp);
-      document.getElementById("humidite").textContent = humidite;
-      document.getElementById("vent").textContent = vent;
-
-      if (humidite < 10) colorer("humidite", "attention"); // air très sec = déshydratation
-      else colorer("humidite", "ok");
-
-      if (vent > 60) { colorer("vent", "danger"); alerte("Vent violent : tempête possible !"); }
-      else if (vent > 40) colorer("vent", "attention");
-      else colorer("vent", "ok");
-
-      // prévisions de demain (servent aussi dans l'onglet "Sortie")
-      // on cherche la ligne d'aujourd'hui, celle de demain est juste après
-      const j = donnees.daily;
-      const iDemain = j.time.indexOf(donnees.current.time.slice(0, 10)) + 1;
-      tempMaxDemain = Math.round(j.temperature_2m_max[iDemain]);
-      orageDemain = estUnOrage(j.weather_code[iDemain]);
-      if (orageDemain) alerte("Orage prévu demain !");
-      else if (tempMaxDemain > 45) alerte("Demain > 45°C : reporter la sortie ?");
-
-      // --- 2e rangée : UV, froid de la nuit, rafales, risque de tempête de sable ---
-      const iAuj = iDemain - 1;
-      const uv = j.uv_index_max ? j.uv_index_max[iAuj] : null;
-
-      // température la plus basse dans les 18 prochaines heures (= la nuit qui vient)
-      const h = donnees.hourly;
-      const iHeure = h.time.indexOf(donnees.current.time.slice(0, 13) + ":00");
-      let nuitMin = null;
-      if (iHeure !== -1) {
-        nuitMin = Math.round(Math.min(...h.temperature_2m.slice(iHeure, iHeure + 18)));
-      }
-      const rafales = donnees.current.wind_gusts_10m;
-      afficherDangers(uv, nuitMin, rafales === undefined ? null : Math.round(rafales), vent, humidite);
-
-      // si la fenêtre "Archives et prévisions" est ouverte, on la met à jour
-      if (!document.getElementById("fenetre-meteo").classList.contains("cache")) afficherFenetre();
+      // on garde une copie dans le téléphone, pour pouvoir l'afficher hors ligne
+      try {
+        localStorage.setItem("meteoSauvegardee", JSON.stringify({ quand: Date.now(), lieu: nomLieu, donnees: donnees }));
+      } catch (e) { /* stockage plein : tant pis */ }
+      traiterMeteo(donnees);
     })
     .catch(function () {
-      document.getElementById("maj-meteo").textContent = "Pas de connexion : météo indisponible";
-      document.getElementById("conseil-temps").textContent = "Pas de connexion : météo indisponible.";
-      document.getElementById("verdict-meteo").className = "pastille"; // grise = inconnu
-      document.getElementById("verdict-meteo").setAttribute("aria-label", "inconnu");
+      // Pas de réseau : on affiche la dernière météo reçue, en disant de quand elle date
+      const sauvegarde = JSON.parse(localStorage.getItem("meteoSauvegardee") || "null");
+      if (sauvegarde) {
+        traiterMeteo(sauvegarde.donnees);
+        const heures = Math.round((Date.now() - sauvegarde.quand) / 3600000);
+        const quand = new Date(sauvegarde.quand).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+        document.getElementById("lieu-meteo").textContent = sauvegarde.lieu + " (hors ligne)";
+        document.getElementById("conseil-temps").textContent =
+          "Hors ligne : météo reçue à " + quand + (heures >= 1 ? " (il y a " + heures + " h)" : "") + ". Les valeurs peuvent avoir changé.";
+      } else {
+        document.getElementById("conseil-temps").textContent = "Pas de connexion et aucune météo enregistrée.";
+        document.getElementById("verdict-meteo").className = "pastille"; // grise = inconnu
+        document.getElementById("verdict-meteo").setAttribute("aria-label", "inconnu");
+      }
     });
+}
+
+// Affiche une réponse d'Open-Meteo (reçue à l'instant ou gardée en mémoire)
+function traiterMeteo(donnees) {
+  derniereMeteo = donnees;
+  document.getElementById("maj-meteo").textContent = "Mise à jour à " + heureMaintenant();
+
+  const temp = Math.round(donnees.current.temperature_2m);
+  const humidite = donnees.current.relative_humidity_2m;
+  const vent = Math.round(donnees.current.wind_speed_10m);
+  const code = donnees.current.weather_code;
+
+  afficherCiel(code);
+  afficherTemperature(temp);
+  document.getElementById("humidite").textContent = humidite;
+  document.getElementById("vent").textContent = vent;
+
+  if (humidite < 10) colorer("humidite", "attention"); // air très sec = déshydratation
+  else colorer("humidite", "ok");
+
+  if (vent > 60) { colorer("vent", "danger"); alerte("Vent violent : tempête possible !"); }
+  else if (vent > 40) colorer("vent", "attention");
+  else colorer("vent", "ok");
+
+  // prévisions de demain (servent aussi dans l'onglet "Sortie")
+  // on cherche la ligne d'aujourd'hui, celle de demain est juste après
+  const j = donnees.daily;
+  const iDemain = j.time.indexOf(donnees.current.time.slice(0, 10)) + 1;
+  tempMaxDemain = Math.round(j.temperature_2m_max[iDemain]);
+  orageDemain = estUnOrage(j.weather_code[iDemain]);
+  if (orageDemain) alerte("Orage prévu demain !");
+  else if (tempMaxDemain > 45) alerte("Demain > 45°C : reporter la sortie ?");
+
+  // --- 2e rangée : UV, froid de la nuit, rafales, risque de tempête de sable ---
+  const iAuj = iDemain - 1;
+  const uv = j.uv_index_max ? j.uv_index_max[iAuj] : null;
+
+  // température la plus basse dans les 18 prochaines heures (= la nuit qui vient)
+  const h = donnees.hourly;
+  const iHeure = h.time.indexOf(donnees.current.time.slice(0, 13) + ":00");
+  let nuitMin = null;
+  if (iHeure !== -1) {
+    nuitMin = Math.round(Math.min(...h.temperature_2m.slice(iHeure, iHeure + 18)));
+  }
+  const rafales = donnees.current.wind_gusts_10m;
+  afficherDangers(uv, nuitMin, rafales === undefined ? null : Math.round(rafales), vent, humidite);
+
+  // si la fenêtre "Archives et prévisions" est ouverte, on la met à jour
+  if (!document.getElementById("fenetre-meteo").classList.contains("cache")) afficherFenetre();
 }
 
 // UV, nuit, rafales et sable (séparé pour que le bouton de démo puisse l'utiliser)
@@ -701,6 +731,7 @@ function afficherTemperature(temp) {
 // "Le temps est-il bon ?" : on regarde la couleur des 4 cases
 // (sert aussi pour "Suis-je en forme ?")
 function majVerdict(cadre) {
+  if (!cadre || !cadre.dataset.verdict) return; // ce cadre n'a pas de pastille de verdict
   const cases = cadre.querySelectorAll(".meteo-mini");
   let pire = "ok";
   for (const c of cases) {
@@ -1010,6 +1041,12 @@ function texteCourtQrx() {
 }
 let detectionsCH = [];                // heures où CH2019 a vu un serpent
 let telephoneEnCharge = false;
+
+// Connexions réelles (partie 10) : déclarées ici car la simulation les utilise dès le démarrage
+let qrxAppareil = null;        // l'appareil Bluetooth de QrX16 (null = pas connecté)
+let qrxBatterieReelle = null;  // batterie lue en Bluetooth (null = on reste en simulation)
+let qrxCommande = null;        // la "caractéristique" Bluetooth où on écrit les commandes
+let station = { etat: "deconnectee", adresse: "http://192.168.4.1", donnees: null, heure: "" };
 let pouls = 75; // le pouls change doucement, pas au hasard complet
 
 function boire() {
@@ -1023,11 +1060,12 @@ function mettreAJourSimulation() {
   // le pouls monte ou descend un peu (entre -4 et +5), et reste entre 55 et 150
   pouls = Math.min(150, Math.max(55, pouls + auHasard(-4, 5)));
   // la batterie du robot baisse de 1 % de temps en temps
-  if (auHasard(1, 10) === 1) batterieQrx = Math.max(0, batterieQrx - 1);
+  if (qrxBatterieReelle !== null) batterieQrx = qrxBatterieReelle;           // vraie batterie (Bluetooth)
+  else if (auHasard(1, 10) === 1) batterieQrx = Math.max(0, batterieQrx - 1); // sinon : simulation
 
   document.getElementById("pouls").textContent = pouls;
   document.getElementById("bat-qrx").textContent = batterieQrx;
-  document.getElementById("qrx-texte").textContent = "% " + texteCourtQrx();
+  document.getElementById("qrx-texte").textContent = "% " + texteCourtQrx() + (qrxAppareil ? " BT" : "");
 
   if (pouls > 130) { colorer("pouls", "danger"); alerte("Pouls trop élevé : risque de coup de chaleur !"); }
   else if (pouls > 110) colorer("pouls", "attention");
@@ -1037,8 +1075,11 @@ function mettreAJourSimulation() {
   else if (batterieQrx < 50) colorer("bat-qrx", "attention");
   else colorer("bat-qrx", "ok");
 
-  // Serpent : 1 chance sur 40 à chaque mise à jour
-  if (auHasard(1, 40) === 1) {
+  // Serpent : si la station du camp est connectée et donne l'info, on l'utilise ;
+  // sinon, simulation : 1 chance sur 40 à chaque mise à jour
+  const infoStation = station.etat === "connectee" && station.donnees && station.donnees.ch2019;
+  const serpent = infoStation ? station.donnees.ch2019.serpent === true : auHasard(1, 40) === 1;
+  if (serpent) {
     simulerSerpent();
   } else {
     document.getElementById("ch2019").innerHTML = forme("cercle", "#2ecc40"); // rond vert = rien à signaler
@@ -1697,7 +1738,13 @@ function majReseau() {
   }
   majConseilMateriel();
 }
-window.addEventListener("online", function () { majReseau(); envoyerFileQG(); });
+window.addEventListener("online", function () {
+  majReseau();
+  envoyerFileQG();
+  envoyerFileServeur();          // alertes en attente pour le serveur du QG (partie 11)
+  if (sos.actif) envoyerSOS();   // un SOS en cours repart tout de suite
+  envoyerNotesEnAttente();       // notes écrites hors ligne (partie 12)
+});
 window.addEventListener("offline", function () { majReseau(); alerte("Plus de réseau : météo et QG indisponibles"); });
 
 
@@ -1716,8 +1763,9 @@ function majConseilMateriel() {
 // Commandes envoyées au robot QrX16 (simulé)
 function commanderQrx(mode) {
   modeQrx = mode;
-  if (mode === "recharge") batterieQrx = 100; // démo : recharge instantanée au panneau solaire
-  envoyerAuQG("Commande QrX16 : " + TEXTES_QRX[mode]);
+  if (mode === "recharge" && qrxBatterieReelle === null) batterieQrx = 100; // démo : recharge instantanée
+  envoyerCommandeBluetooth(mode); // si QrX16 est connecté en Bluetooth, la commande lui est envoyée
+  envoyerAuQG("Commande QrX16 : " + TEXTES_QRX[mode] + (qrxCommande ? " (envoyée en Bluetooth)" : ""));
   mettreAJourSimulation();
   majConseilMateriel();
   afficherFenetreMateriel();
@@ -1772,43 +1820,50 @@ function afficherFenetreMateriel() {
   let actions = "";
 
   if (materielChoisi === "telephone") {
-    titre = "📱 Téléphone (données réelles)";
+    titre = "Téléphone (données réelles)";
     let etatBat = "ok";
     if (batterieTelephone === null) etatBat = "attention";
     else if (batterieTelephone < 20) etatBat = "danger";
     else if (batterieTelephone < 50) etatBat = "attention";
     html += ligneMateriel("Batterie", batterieTelephone === null ? "inconnue" : batterieTelephone + " %", etatBat);
-    html += ligneMateriel("En charge", telephoneEnCharge ? "oui 🔌" : "non", "ok");
-    html += ligneMateriel("Réseau", navigator.onLine ? "en ligne 📶" : "hors ligne 🚫", navigator.onLine ? "ok" : "attention");
-    html += ligneMateriel("GPS", maPosition ? "position trouvée 📍" : "pas de position", maPosition ? "ok" : "attention");
+    html += ligneMateriel("En charge", telephoneEnCharge ? "oui" : "non", "ok");
+    html += ligneMateriel("Réseau", navigator.onLine ? "en ligne" : "hors ligne", navigator.onLine ? "ok" : "attention");
+    html += ligneMateriel("Type de connexion", typeConnexion(), "ok");
+    html += ligneMateriel("GPS", maPosition ? "position trouvée" : "pas de position", maPosition ? "ok" : "attention");
     html += ligneMateriel("Capteur de mouvement", capteurActif ? "activé" : "pas activé", capteurActif ? "ok" : "attention");
-    if (!capteurActif) actions = '<button class="meteo-bouton" onclick="activerMouvement(); afficherFenetreMateriel()">🏃 Activer le capteur de mouvement</button>';
+    if (!capteurActif) actions = '<button class="meteo-bouton" onclick="activerMouvement(); afficherFenetreMateriel()">Activer le capteur de mouvement</button>';
 
   } else if (materielChoisi === "qrx") {
-    titre = "🚙 QrX16, la mule robot (simulé)";
+    titre = qrxAppareil ? "QrX16, la mule robot (connecté en Bluetooth)" : "QrX16, la mule robot (simulé)";
     let etatBat = "ok";
     if (batterieQrx < 20) etatBat = "danger";
     else if (batterieQrx < 50) etatBat = "attention";
-    html += ligneMateriel("Batterie", batterieQrx + " %", etatBat);
+    html += ligneMateriel("Batterie", batterieQrx + " %" + (qrxBatterieReelle !== null ? " (réelle)" : " (simulée)"), etatBat);
     html += ligneMateriel("Ce qu'il fait", TEXTES_QRX[modeQrx], "ok");
+    html += ligneMateriel("Connexion", qrxAppareil ? "Bluetooth : " + (qrxAppareil.name || "appareil sans nom") : "aucune (simulation)", qrxAppareil ? "ok" : "attention");
     // commandes du sujet : le robot peut ramener l'explorateur au camp ou à une hélisurface
-    actions = '<button class="meteo-bouton" onclick="commanderQrx(&quot;suivre&quot;)">📍 Me suivre</button>'
-      + '<button class="meteo-bouton" onclick="commanderQrx(&quot;camp&quot;)">🏕️ Retour au camp</button>'
-      + '<button class="meteo-bouton" onclick="commanderQrx(&quot;heli&quot;)">🚁 Aller à l’hélisurface</button>'
-      + '<button class="meteo-bouton" onclick="commanderQrx(&quot;recharge&quot;)">🔌 Recharger (panneau solaire)</button>';
+    actions = '<button class="meteo-bouton" onclick="commanderQrx(&quot;suivre&quot;)">Me suivre</button>'
+      + '<button class="meteo-bouton" onclick="commanderQrx(&quot;camp&quot;)">Retour au camp</button>'
+      + '<button class="meteo-bouton" onclick="commanderQrx(&quot;heli&quot;)">Aller à l’hélisurface</button>'
+      + '<button class="meteo-bouton" onclick="commanderQrx(&quot;recharge&quot;)">Recharger (panneau solaire)</button>';
 
-  } else {
-    titre = "🐍 CH2019, le robot qui surveille le camp (simulé)";
+  } else if (materielChoisi === "ch2019") {
+    titre = station.etat === "connectee" ? "CH2019, via la station du camp" : "CH2019, le robot qui surveille le camp (simulé)";
     html += ligneMateriel("État", "ronde autour du camp", "ok");
+    html += ligneMateriel("Connexion", station.etat === "connectee" ? "station du camp (Wi-Fi)" : (station.etat === "demo" ? "station du camp (démo)" : "aucune (simulation)"), station.etat === "deconnectee" ? "attention" : "ok");
     html += ligneMateriel("Serpents vus", detectionsCH.length, detectionsCH.length > 0 ? "attention" : "ok");
     if (detectionsCH.length === 0) {
       html += '<li class="separateur">Aucune détection pour l\'instant.</li>';
     } else {
       html += '<li class="separateur">Dernières détections :</li>';
       for (const h of detectionsCH.slice(-5).reverse()) {
-        html += ligneMateriel("🐍 Serpent détecté", h, "danger");
+        html += ligneMateriel("Serpent détecté", h, "danger");
       }
     }
+
+  } else {
+    afficherConnexions(); // partie 10
+    return;
   }
 
   document.getElementById("materiel-donnee").textContent = titre;
@@ -2094,10 +2149,8 @@ function lancerSOS() {
   }
   signaux[signaux.length - 1][1] = 7 * UNITE; // grande pause avant de recommencer
 
-  // on prévient le QG avec la position
-  let position = "position inconnue";
-  if (maPosition !== null) position = maPosition.lat.toFixed(5) + ", " + maPosition.lon.toFixed(5);
-  alerte("SOS envoyé au QG (" + position + ")");
+  // on prévient le QG : le SOS part par tous les canaux disponibles (partie 11)
+  declencherSOS();
 
   sosEnCours = true;
   ouvrirEcranPlein("SOS en cours — toucher pour arrêter", "black");
@@ -2509,7 +2562,10 @@ function ouvrirCase(id) {
 
   document.getElementById("case-titre").textContent = info.titre;
   document.getElementById("case-actuel").textContent = texteCase(id) || "--";
-  document.getElementById("case-source").textContent = "Source : " + info.source;
+  let source = info.source;
+  if (id === "bat-qrx" && qrxAppareil) source = "Réel — connecté en Bluetooth (" + (qrxAppareil.name || "sans nom") + ")";
+  if (id === "ch2019" && station.etat === "connectee") source = "Réel — station du camp (Wi-Fi)";
+  document.getElementById("case-source").textContent = "Source : " + source;
 
   const ligneEtat = document.getElementById("case-etat");
   ligneEtat.className = "jour " + etat;
@@ -2590,3 +2646,516 @@ for (const id in INFOS_CASES) {
     }
   });
 }
+
+
+// -------------------------------------------------------------
+// 10. CONNEXIONS : robot QrX16 en Bluetooth, station du camp en Wi-Fi
+// -------------------------------------------------------------
+
+// ---------- Bluetooth (Web Bluetooth : Chrome / Edge sur Android et PC, PAS sur iPhone) ----------
+// Services Bluetooth "standards" qu'on sait lire :
+//  - "battery_service" : la batterie (service officiel du Bluetooth, présent sur beaucoup d'appareils)
+//  - le service "UART" de Nordic : très utilisé par les cartes de robot (ESP32, micro:bit...)
+//    pour envoyer du texte. On l'utilise pour envoyer les commandes ("CAMP", "SUIVRE"...).
+const SERVICE_UART = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+const UART_ECRITURE = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+let messageConnexion = ""; // dernier message affiché dans l'onglet Connexions
+
+function connecterQrxBluetooth() {
+  if (!navigator.bluetooth) {
+    messageConnexion = "Ce navigateur ne permet pas le Bluetooth. Utilise Chrome ou Edge (Android ou ordinateur). Ça ne marche pas sur iPhone.";
+    afficherConnexions();
+    return;
+  }
+  messageConnexion = "Choisis le robot dans la liste qui s'ouvre…";
+  afficherConnexions();
+
+  // le navigateur ouvre sa propre fenêtre pour choisir l'appareil (obligatoire, pour la sécurité)
+  navigator.bluetooth.requestDevice({
+    acceptAllDevices: true,
+    optionalServices: ["battery_service", SERVICE_UART],
+  })
+    .then(function (appareil) {
+      qrxAppareil = appareil;
+      appareil.addEventListener("gattserverdisconnected", quandQrxSeDeconnecte);
+      return appareil.gatt.connect();
+    })
+    .then(function (serveur) {
+      messageConnexion = "QrX16 connecté en Bluetooth (" + (qrxAppareil.name || "appareil sans nom") + ").";
+      envoyerAuQG("QrX16 connecté en Bluetooth : " + (qrxAppareil.name || "appareil sans nom"));
+      lireBatterieBluetooth(serveur);
+      preparerCommandesBluetooth(serveur);
+      afficherConnexions();
+    })
+    .catch(function (erreur) {
+      if (erreur.name === "NotFoundError") messageConnexion = "Connexion annulée : aucun appareil choisi.";
+      else messageConnexion = "Connexion impossible : " + erreur.message;
+      qrxAppareil = null;
+      afficherConnexions();
+    });
+}
+
+// La batterie, si l'appareil a le service batterie standard
+function lireBatterieBluetooth(serveur) {
+  serveur.getPrimaryService("battery_service")
+    .then(service => service.getCharacteristic("battery_level"))
+    .then(function (caracteristique) {
+      // on lit une première fois...
+      caracteristique.readValue().then(v => { qrxBatterieReelle = v.getUint8(0); mettreAJourSimulation(); afficherConnexions(); });
+      // ...puis on demande à être prévenu à chaque changement
+      caracteristique.startNotifications().then(function () {
+        caracteristique.addEventListener("characteristicvaluechanged", function (e) {
+          qrxBatterieReelle = e.target.value.getUint8(0);
+        });
+      }).catch(() => {});
+    })
+    .catch(function () {
+      // pas de service batterie : la batterie reste simulée
+      qrxBatterieReelle = null;
+    });
+}
+
+// Les commandes, si l'appareil a le service UART
+function preparerCommandesBluetooth(serveur) {
+  serveur.getPrimaryService(SERVICE_UART)
+    .then(service => service.getCharacteristic(UART_ECRITURE))
+    .then(function (caracteristique) { qrxCommande = caracteristique; afficherConnexions(); })
+    .catch(function () { qrxCommande = null; });
+}
+
+// Envoie une commande texte au robot : "SUIVRE", "CAMP", "HELI" ou "RECHARGE"
+function envoyerCommandeBluetooth(mode) {
+  if (!qrxCommande) return;
+  const texte = mode.toUpperCase() + "\n";
+  qrxCommande.writeValue(new TextEncoder().encode(texte)).catch(function () {
+    alerte("La commande n'a pas pu être envoyée à QrX16 en Bluetooth.");
+  });
+}
+
+function deconnecterQrx() {
+  if (qrxAppareil && qrxAppareil.gatt.connected) qrxAppareil.gatt.disconnect();
+  else quandQrxSeDeconnecte();
+}
+
+function quandQrxSeDeconnecte() {
+  const etaitConnecte = qrxAppareil !== null;
+  qrxAppareil = null;
+  qrxBatterieReelle = null;
+  qrxCommande = null;
+  messageConnexion = "QrX16 est déconnecté.";
+  if (etaitConnecte) envoyerAuQG("QrX16 déconnecté du Bluetooth");
+  mettreAJourSimulation();
+  afficherConnexions();
+}
+
+
+// ---------- Wi-Fi du camp ----------
+// Un site web ne peut PAS choisir un réseau Wi-Fi : on rejoint le Wi-Fi du camp
+// dans les réglages du téléphone. Ensuite, l'appli parle à la "station du camp"
+// (un petit ordinateur sur ce Wi-Fi) à son adresse, par exemple http://192.168.4.1
+// La station doit répondre à l'adresse /etat avec un texte JSON comme :
+//   { "ch2019": { "serpent": false }, "qrx16": { "batterie": 80 } }
+
+// Le type de connexion du téléphone (Chrome sur Android le donne, les autres non)
+function typeConnexion() {
+  const c = navigator.connection;
+  if (!navigator.onLine) return "aucune";
+  if (!c || !c.type) return "inconnu (le navigateur ne le dit pas)";
+  const noms = { wifi: "Wi-Fi", cellular: "données mobiles", ethernet: "câble", bluetooth: "Bluetooth", none: "aucune" };
+  return noms[c.type] || c.type;
+}
+
+let minuteurStation = null;
+
+function connecterStation() {
+  const champ = document.getElementById("adresse-station");
+  if (champ) station.adresse = champ.value.trim().replace(/\/$/, ""); // enlève le "/" final
+  // une page en https n'a pas le droit d'appeler une adresse en http (sécurité du navigateur)
+  if (location.protocol === "https:" && station.adresse.startsWith("http:")) {
+    messageConnexion = "Impossible : l'appli est en https et la station en http, le navigateur bloque. Ouvre l'appli depuis la station du camp, ou donne à la station une adresse en https.";
+    afficherConnexions();
+    return;
+  }
+  messageConnexion = "Recherche de la station à " + station.adresse + "…";
+  afficherConnexions();
+  interrogerStation(true);
+}
+
+// Demande l'état à la station (abandonne après 4 secondes)
+function interrogerStation(premiereFois) {
+  const controle = new AbortController();
+  const minuteur = setTimeout(() => controle.abort(), 4000);
+  fetch(station.adresse + "/etat", { signal: controle.signal })
+    .then(reponse => reponse.json())
+    .then(function (donnees) {
+      clearTimeout(minuteur);
+      station.donnees = donnees;
+      station.heure = heureMaintenant();
+      if (station.etat !== "connectee") envoyerAuQG("Station du camp connectée (Wi-Fi)");
+      station.etat = "connectee";
+      messageConnexion = "Station du camp connectée.";
+      // la station connaît la batterie de QrX16 ? on l'utilise (si le Bluetooth ne la donne pas déjà)
+      if (donnees.qrx16 && typeof donnees.qrx16.batterie === "number" && !qrxAppareil) qrxBatterieReelle = donnees.qrx16.batterie;
+      // on redemande toutes les 10 secondes
+      clearTimeout(minuteurStation);
+      minuteurStation = setTimeout(() => interrogerStation(false), 10000);
+      afficherConnexions();
+    })
+    .catch(function () {
+      clearTimeout(minuteur);
+      if (premiereFois) {
+        messageConnexion = "Station introuvable à " + station.adresse + ". Vérifie que le téléphone est bien sur le Wi-Fi du camp.";
+      } else if (station.etat === "connectee") {
+        alerte("Connexion perdue avec la station du camp.");
+        messageConnexion = "Connexion perdue avec la station du camp.";
+      }
+      station.etat = "deconnectee";
+      station.donnees = null;
+      if (!qrxAppareil) qrxBatterieReelle = null;
+      afficherConnexions();
+    });
+}
+
+// Pour la démo sans vraie station : on fait comme si elle répondait
+function stationDemo() {
+  clearTimeout(minuteurStation);
+  station.etat = "demo";
+  station.heure = heureMaintenant();
+  messageConnexion = "Mode démo : la station du camp est simulée.";
+  envoyerAuQG("Station du camp connectée (démo)");
+  afficherConnexions();
+}
+
+function deconnecterStation() {
+  clearTimeout(minuteurStation);
+  if (station.etat !== "deconnectee") envoyerAuQG("Station du camp déconnectée");
+  station.etat = "deconnectee";
+  station.donnees = null;
+  if (!qrxAppareil) qrxBatterieReelle = null;
+  messageConnexion = "Station du camp déconnectée.";
+  afficherConnexions();
+}
+
+
+// ---------- L'onglet "Connexions" de la fenêtre Détails et commandes ----------
+function afficherConnexions() {
+  // si la fenêtre n'est pas sur l'onglet Connexions, on ne redessine pas
+  if (materielChoisi !== "connexions") return;
+  document.getElementById("materiel-donnee").textContent = "Connexions";
+
+  const bluetoothPossible = !!navigator.bluetooth;
+  let html = "";
+  html += '<li class="separateur">Robot QrX16 en Bluetooth</li>';
+  html += ligneMateriel("Bluetooth du navigateur", bluetoothPossible ? "disponible" : "pas disponible", bluetoothPossible ? "ok" : "attention");
+  html += ligneMateriel("QrX16", qrxAppareil ? "connecté : " + (qrxAppareil.name || "sans nom") : "pas connecté", qrxAppareil ? "ok" : "attention");
+  if (qrxAppareil) {
+    html += ligneMateriel("Batterie lue", qrxBatterieReelle !== null ? qrxBatterieReelle + " %" : "pas de service batterie", qrxBatterieReelle !== null ? "ok" : "attention");
+    html += ligneMateriel("Commandes", qrxCommande ? "envoyées en Bluetooth" : "pas de service de commande", qrxCommande ? "ok" : "attention");
+  }
+
+  html += '<li class="separateur">Station du camp en Wi-Fi</li>';
+  html += ligneMateriel("Connexion du téléphone", typeConnexion(), "ok");
+  const textesStation = { connectee: "connectée (" + station.heure + ")", demo: "démo", deconnectee: "pas connectée" };
+  html += ligneMateriel("Station du camp", textesStation[station.etat], station.etat === "deconnectee" ? "attention" : "ok");
+
+  document.getElementById("materiel-liste").innerHTML = html;
+
+  // boutons et champ d'adresse
+  let actions = "";
+  if (messageConnexion) actions += '<p class="petit centre message-connexion" aria-live="polite">' + messageConnexion + "</p>";
+  actions += qrxAppareil
+    ? '<button class="meteo-bouton" onclick="deconnecterQrx()">Déconnecter QrX16</button>'
+    : '<button class="meteo-bouton" onclick="connecterQrxBluetooth()">Connecter QrX16 en Bluetooth</button>';
+  actions += '<p class="petit centre">Pour le Wi-Fi : rejoins d’abord le Wi-Fi du camp dans les réglages du téléphone (un site web ne peut pas le faire à ta place).</p>';
+  if (station.etat === "deconnectee") {
+    actions += '<label class="champ-station">Adresse de la station <input id="adresse-station" type="text" value="' + station.adresse + '"></label>'
+      + '<button class="meteo-bouton" onclick="connecterStation()">Se connecter à la station</button>'
+      + '<button class="meteo-bouton" onclick="stationDemo()">Station en mode démo</button>';
+  } else {
+    actions += '<button class="meteo-bouton" onclick="deconnecterStation()">Déconnecter la station</button>';
+  }
+  document.getElementById("materiel-actions").innerHTML = actions;
+}
+
+
+// -------------------------------------------------------------
+// 11. SOS RELIÉ AU QG
+//    Quand on appuie sur SOS, le message part par TOUS les canaux disponibles :
+//     1. le journal du QG dans l'appli (toujours) ;
+//     2. la station du camp, si elle est connectée en Wi-Fi (elle relaie par satellite) ;
+//     3. le serveur du QG (adresse réglée dans l'onglet QG), par internet ;
+//     4. un SMS au téléphone du QG (bouton : le téléphone ouvre le SMS déjà écrit).
+//    Sans réseau, le SOS attend et repart dès que le réseau revient.
+//    Tant que le SOS est actif, la position est renvoyée toutes les 2 minutes.
+// -------------------------------------------------------------
+const MINUTES_ENTRE_SOS = 2;
+
+// Le texte du SOS : heure, position, précision, batterie, lien vers la carte
+function messageSOS() {
+  let texte = "SOS EXPLORATEUR - " + heureMaintenant() + " - ";
+  if (maPosition !== null) {
+    texte += "position " + maPosition.lat.toFixed(5) + ", " + maPosition.lon.toFixed(5);
+    if (dernierGPS) texte += " (a " + Math.round(dernierGPS.accuracy) + " m pres)";
+    texte += " - carte : https://www.openstreetmap.org/?mlat=" + maPosition.lat.toFixed(5) + "&mlon=" + maPosition.lon.toFixed(5) + "#map=14/" + maPosition.lat.toFixed(5) + "/" + maPosition.lon.toFixed(5);
+  } else {
+    texte += "position inconnue (pas de GPS), dernier lieu connu : camp";
+  }
+  if (batterieTelephone !== null) texte += " - batterie " + batterieTelephone + " %";
+  return texte;
+}
+
+// Envoie un texte au serveur du QG. priorite : 5 = urgent, 4 = haute, 3 = normale
+// (format compatible avec ntfy : le texte dans le corps, titre et priorité dans les en-têtes)
+function envoyerAuServeurQG(titre, texte, priorite) {
+  return fetch(adresseServeurQG, {
+    method: "POST",
+    headers: { "Title": titre, "Priority": String(priorite), "Tags": priorite >= 5 ? "sos,warning" : "warning" },
+    body: texte,
+  }).then(function (reponse) {
+    if (!reponse.ok) throw new Error("le serveur a répondu " + reponse.status);
+    return reponse;
+  });
+}
+
+// Une alerte normale : envoyée au serveur si possible, sinon gardée pour plus tard
+function transmettreAlerteServeur(texte) {
+  if (!adresseServeurQG) return;
+  if (!navigator.onLine) { fileServeur.push(texte); return; }
+  envoyerAuServeurQG("Alerte explorateur", texte, 4).catch(() => fileServeur.push(texte));
+}
+function envoyerFileServeur() {
+  if (!adresseServeurQG || fileServeur.length === 0) return;
+  const aEnvoyer = fileServeur;
+  fileServeur = [];
+  envoyerAuServeurQG("Alertes explorateur (envoyées en retard)", aEnvoyer.join("\n"), 4).catch(() => { fileServeur = aEnvoyer.concat(fileServeur); });
+}
+
+// ---------- Déclencher, envoyer, annuler ----------
+function declencherSOS() {
+  if (!sos.actif) {
+    sos.actif = true;
+    sos.debut = heureMaintenant();
+    sos.envois = 0;
+    clearInterval(sos.minuteur);
+    sos.minuteur = setInterval(envoyerSOS, MINUTES_ENTRE_SOS * 60 * 1000);
+    document.getElementById("bouton-qg").classList.add("sos-actif");
+  }
+  envoyerSOS();
+}
+
+function envoyerSOS() {
+  if (!sos.actif) return;
+  sos.envois++;
+  const texte = messageSOS();
+
+  // 1. le journal du QG (toujours)
+  if (sos.envois === 1) alerte("SOS envoyé au QG");
+  envoyerAuQG("ALERTE : " + (sos.envois === 1 ? "" : "SOS toujours actif (envoi n°" + sos.envois + ") - ") + texte);
+
+  // 2. la station du camp (elle relaie par satellite)
+  if (station.etat === "connectee") {
+    sos.statutStation = "envoi en cours…";
+    fetch(station.adresse + "/sos", { method: "POST", headers: { "Content-Type": "text/plain" }, body: texte })
+      .then(r => { sos.statutStation = r.ok ? "envoyé à " + heureMaintenant() : "refusé par la station"; })
+      .catch(() => { sos.statutStation = "échec, nouvel essai dans " + MINUTES_ENTRE_SOS + " min"; })
+      .finally(afficherSOS);
+  } else if (station.etat === "demo") {
+    sos.statutStation = "envoyé à " + heureMaintenant() + " (démo)";
+  } else {
+    sos.statutStation = "pas connectée";
+  }
+
+  // 3. le serveur du QG (par internet)
+  if (!adresseServeurQG) {
+    sos.statutServeur = "pas réglé (voir Liaison QG plus bas)";
+  } else if (!navigator.onLine) {
+    sos.statutServeur = "en attente du réseau";
+  } else {
+    sos.statutServeur = "envoi en cours…";
+    envoyerAuServeurQG("SOS Explorateur", texte, 5)
+      .then(() => { sos.statutServeur = "reçu par le serveur à " + heureMaintenant(); })
+      .catch(e => { sos.statutServeur = "échec (" + e.message + "), nouvel essai dans " + MINUTES_ENTRE_SOS + " min"; })
+      .finally(afficherSOS);
+  }
+
+  afficherSOS();
+}
+
+function annulerSOS() {
+  if (!sos.actif) return;
+  sos.actif = false;
+  clearInterval(sos.minuteur);
+  document.getElementById("bouton-qg").classList.remove("sos-actif");
+  const texte = "SOS ANNULE a " + heureMaintenant() + " : l'explorateur va bien.";
+  envoyerAuQG(texte);
+  if (adresseServeurQG && navigator.onLine) envoyerAuServeurQG("SOS annule", texte, 3).catch(() => {});
+  if (station.etat === "connectee") fetch(station.adresse + "/sos", { method: "POST", body: texte }).catch(() => {});
+  afficherSOS();
+}
+
+// ---------- Affichage dans l'onglet QG ----------
+function afficherSOS() {
+  const bloc = document.getElementById("bloc-sos");
+  if (!sos.actif) { bloc.classList.add("cache"); return; }
+  bloc.classList.remove("cache");
+
+  document.getElementById("sos-etat").textContent = "SOS ACTIF depuis " + sos.debut + " — " + sos.envois + " envoi(s)";
+
+  const etatDe = t => t.startsWith("envoyé") || t.startsWith("reçu") ? "ok" : (t.startsWith("pas") || t.startsWith("en attente") || t.startsWith("envoi en") ? "attention" : "danger");
+  let html = "";
+  html += ligneMateriel("Position", maPosition ? maPosition.lat.toFixed(4) + ", " + maPosition.lon.toFixed(4) : "inconnue", maPosition ? "ok" : "danger");
+  html += ligneMateriel("Journal du QG", "envoyé", "ok");
+  html += ligneMateriel("Station du camp", sos.statutStation, etatDe(sos.statutStation));
+  html += ligneMateriel("Serveur du QG", sos.statutServeur, etatDe(sos.statutServeur));
+  document.getElementById("sos-details").innerHTML = html;
+
+  let actions = "";
+  if (telephoneQG) {
+    // le lien "sms:" ouvre l'appli SMS du téléphone avec le message déjà écrit (il faut juste appuyer sur Envoyer)
+    actions += '<a class="meteo-bouton bouton-lien" href="sms:' + encodeURIComponent(telephoneQG) + "?body=" + encodeURIComponent(messageSOS()) + '">Envoyer aussi par SMS</a>';
+  }
+  actions += '<button class="meteo-bouton" onclick="envoyerSOS()">Renvoyer la position maintenant</button>';
+  actions += '<button class="meteo-bouton bouton-annuler-sos" onclick="annulerSOS()">Je vais bien : annuler le SOS</button>';
+  document.getElementById("sos-actions").innerHTML = actions;
+}
+
+// ---------- Réglages de la liaison (onglet QG) ----------
+function enregistrerLiaisonQG() {
+  adresseServeurQG = document.getElementById("adresse-qg").value.trim();
+  telephoneQG = document.getElementById("telephone-qg").value.trim();
+  localStorage.setItem("adresseServeurQG", adresseServeurQG);
+  localStorage.setItem("telephoneQG", telephoneQG);
+  document.getElementById("liaison-message").textContent =
+    adresseServeurQG ? "Enregistré : le SOS et les alertes partiront vers le serveur du QG." : "Enregistré : pas de serveur, le SOS reste dans le journal (et la station du camp si elle est connectée).";
+  if (sos.actif) afficherSOS();
+}
+
+function testerLiaisonQG() {
+  enregistrerLiaisonQG();
+  const message = document.getElementById("liaison-message");
+  if (!adresseServeurQG) { message.textContent = "Écris d'abord l'adresse du serveur du QG."; return; }
+  if (!navigator.onLine) { message.textContent = "Pas de réseau : le test est impossible pour l'instant."; return; }
+  message.textContent = "Envoi du test…";
+  envoyerAuServeurQG("Test Cockpit Explorateur", "Message de test envoye a " + heureMaintenant() + ". La liaison fonctionne.", 3)
+    .then(() => { message.textContent = "Test reçu par le serveur à " + heureMaintenant() + "."; })
+    .catch(e => { message.textContent = "Échec du test : " + e.message + ". Vérifie l'adresse."; });
+}
+
+// on remet les réglages enregistrés dans les champs
+document.getElementById("adresse-qg").value = adresseServeurQG;
+document.getElementById("telephone-qg").value = telephoneQG;
+
+
+// -------------------------------------------------------------
+// 12. MESSAGERIE : laisser une note au QG
+//    La note part dans le journal du QG, à la station du camp (si connectée)
+//    et au serveur du QG (si réglé). Sans réseau, elle attend.
+//    Les notes et le brouillon sont gardés dans le téléphone.
+// -------------------------------------------------------------
+let notesQG = JSON.parse(localStorage.getItem("notesQG") || "[]"); // [{ quand, texte, statut }]
+
+function sauverNotes() {
+  localStorage.setItem("notesQG", JSON.stringify(notesQG));
+}
+
+// Pendant qu'on écrit : compteur de caractères + brouillon sauvegardé
+function majNoteEnCours() {
+  const texte = document.getElementById("note-qg").value;
+  document.getElementById("compteur-note").textContent = texte.length;
+  localStorage.setItem("brouillonNote", texte);
+}
+
+// Les boutons de messages rapides remplissent la note
+function messageRapide(texte) {
+  const zone = document.getElementById("note-qg");
+  zone.value = texte;
+  zone.focus();
+  zone.setSelectionRange(texte.length, texte.length); // curseur à la fin
+  majNoteEnCours();
+}
+
+function envoyerNote() {
+  const zone = document.getElementById("note-qg");
+  const texte = zone.value.trim();
+  if (texte === "") { zone.focus(); return; }
+
+  const note = { quand: heureMaintenant(), jour: new Date().toLocaleDateString("fr-FR"), texte: texte, statut: "" };
+  notesQG.push(note);
+  envoyerAuQG("Note de l'explorateur : " + texte); // 1. journal du QG
+  transmettreNote(note);                            // 2 et 3. station et serveur
+
+  zone.value = "";
+  majNoteEnCours();
+  sauverNotes();
+  afficherNotes();
+}
+
+// Envoie une note à la station et au serveur du QG (ou la met en attente)
+function transmettreNote(note) {
+  if (!navigator.onLine && station.etat !== "connectee") {
+    note.statut = "en attente du réseau";
+    return;
+  }
+  const envois = [];
+  if (station.etat === "connectee") {
+    envois.push(fetch(station.adresse + "/note", { method: "POST", headers: { "Content-Type": "text/plain" }, body: note.texte }));
+  }
+  if (adresseServeurQG && navigator.onLine) {
+    envois.push(envoyerAuServeurQG("Note de l'explorateur", "Note de " + note.quand + " : " + note.texte, 3));
+  }
+  if (envois.length === 0) {
+    // ni station ni serveur réglés : la note reste dans le journal du QG de l'appli
+    note.statut = "dans le journal du QG";
+    return;
+  }
+  note.statut = "envoi en cours…";
+  Promise.all(envois)
+    .then(() => { note.statut = "reçue par le QG à " + heureMaintenant(); })
+    .catch(() => { note.statut = "en attente du réseau"; })
+    .finally(() => { sauverNotes(); afficherNotes(); });
+}
+
+// Le réseau revient : on envoie les notes qui attendaient
+function envoyerNotesEnAttente() {
+  for (const note of notesQG) {
+    if (note.statut === "en attente du réseau") transmettreNote(note);
+  }
+  sauverNotes();
+  afficherNotes();
+}
+
+function afficherNotes() {
+  const ul = document.getElementById("liste-notes");
+  document.getElementById("bouton-effacer-notes").classList.toggle("cache", notesQG.length === 0);
+  if (notesQG.length === 0) {
+    ul.innerHTML = '<li class="separateur">Aucune note envoyée.</li>';
+    return;
+  }
+  ul.innerHTML = "";
+  // la plus récente en haut
+  for (const note of notesQG.slice().reverse()) {
+    const etat = note.statut.startsWith("reçue") || note.statut.startsWith("dans le journal") ? "ok" : "attention";
+    const li = document.createElement("li");
+    li.className = "jour note " + etat;
+    const entete = document.createElement("span");
+    entete.className = "note-entete";
+    entete.textContent = note.jour + " " + note.quand + " — " + note.statut;
+    const texte = document.createElement("span");
+    texte.className = "note-texte";
+    texte.textContent = note.texte; // textContent : le texte de la note n'est jamais lu comme du code
+    li.append(entete, texte);
+    ul.appendChild(li);
+  }
+}
+
+function effacerNotes() {
+  notesQG = [];
+  sauverNotes();
+  afficherNotes();
+}
+
+// Au démarrage : on remet le brouillon et la liste des notes
+document.getElementById("note-qg").value = localStorage.getItem("brouillonNote") || "";
+majNoteEnCours();
+afficherNotes();
+

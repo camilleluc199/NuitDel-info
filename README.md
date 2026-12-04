@@ -6,7 +6,8 @@ la météo, sa santé, son matériel et sa position, et l'alerte seulement quand
 
 ## ▶️ Lancer l'application
 
-Aucune installation : ouvrir `index.html` dans **Chrome** ou **Edge**.
+Ouvrir `index.html` dans **Chrome** ou **Edge**. Pour le mode hors ligne (service worker),
+servir le dossier comme un site : `python -m http.server 8000` puis `http://localhost:8000`.
 
 - Affichage téléphone sur PC : `F12` puis `Ctrl + Maj + M`.
 - Fausse position GPS (pour se mettre dans le désert) : `F12` → `⋮` → *More tools* → *Sensors*,
@@ -14,15 +15,16 @@ Aucune installation : ouvrir `index.html` dans **Chrome** ou **Edge**.
 - Sur un vrai téléphone, le GPS et le capteur de mouvement demandent un site en **https**
   (par exemple avec GitHub Pages : *Settings* → *Pages* → branche `main`).
 
-## 📱 Les 6 onglets
+## 📱 Les onglets
 
 | Onglet | Rôle |
 |---|---|
+| 💬 **Assistant** | Assistant de survie hors ligne (IA frugale) : questions en français ou en anglais, réponses sourcées avec niveau de confiance, lecture à voix haute, conseils selon l'état du cockpit, mesures de frugalité. Voir [DEFI-IA-FRUGALE.md](DEFI-IA-FRUGALE.md) |
 | 🧭 **Cockpit** | 4 blocs : Météo (avec UV, froid de la nuit, rafales, risque de tempête de sable), Santé, Technologie (téléphone et robots), Position |
 | ✅ **Tâches** | Tâches du jour avec heure limite, heure de réalisation, compteur et retards |
 | 🎒 **Sortie** | Calcul du paquetage (eau, nourriture, matériel), vérification que les batteries tiennent toute la sortie, bouton « Tout est prêt » |
 | 🧠 **Vigilance** | Test de réflexe, historique, détection d'une baisse, test automatique, alerte si pas de réponse |
-| 📡 **QG** | Petit rond en haut à gauche de chaque onglet, avec un badge pour les alertes non vues. Journal de tout ce qui est envoyé au QG, file d'attente hors ligne (les messages partent au retour du réseau, les alertes en premier), boutons de démo (orage, chaleur, serpent, tempête de sable) |
+| 📡 **QG** | Petit rond en haut à gauche de chaque onglet, avec un badge pour les alertes non vues. Messagerie pour laisser des notes au QG (messages rapides, brouillon gardé, envoi différé sans réseau). Journal de tout ce qui est envoyé au QG, file d'attente hors ligne (les messages partent au retour du réseau, les alertes en premier), boutons de démo (orage, chaleur, serpent, tempête de sable) |
 | 🧰 **Outils** | Boussole avec flèches vers le camp et l'hélisurface, direction écrite en toutes lettres, coucher du soleil calculé hors ligne, SOS en morse (écran, vibration, son, position au QG), lampe |
 
 Chaque onglet suit la même présentation : de grands rectangles en dégradé de gris, un titre
@@ -50,11 +52,73 @@ Open-Meteo pour la météo, mesures enregistrées pour le reste).
 
 Les données simulées sont signalées dans l'appli par une étiquette grise **SIMULÉ**.
 
+## 🔗 Connexions (fenêtre « Détails et commandes » → onglet Connexions)
+
+- **Robot QrX16 en Bluetooth** (Web Bluetooth : Chrome ou Edge sur Android et ordinateur, pas sur iPhone).
+  L'appli lit la batterie si l'appareil a le service Bluetooth standard `battery_service`, et envoie
+  les commandes (`SUIVRE`, `CAMP`, `HELI`, `RECHARGE`) en texte si l'appareil a le service UART de Nordic
+  (`6e400001-b5a3-f393-e0a9-e50e24dcca9e`), très utilisé sur les cartes ESP32.
+- **Station du camp en Wi-Fi** : on rejoint d'abord le Wi-Fi du camp dans les réglages du téléphone
+  (un site web ne peut pas le faire). L'appli interroge ensuite la station (par défaut `http://192.168.4.1`)
+  toutes les 10 secondes à l'adresse `/etat`, qui doit répondre en JSON avec l'en-tête
+  `Access-Control-Allow-Origin: *` :
+
+  ```json
+  { "ch2019": { "serpent": false }, "qrx16": { "batterie": 80 } }
+  ```
+
+  Une page en https ne peut pas appeler une station en http : dans ce cas, servir l'appli depuis la station.
+  Un bouton « mode démo » simule la station.
+
+## 🎙️ Assistant vocal
+
+Le bouton micro (en haut à droite de chaque onglet) écoute une commande, l'exécute et répond à voix haute :
+
+| On dit | L'appli fait |
+|---|---|
+| « Envoie un message au QG : je rentre au camp » / « Dis au QG que tout va bien » | envoie la note au QG (messagerie) |
+| « Envoie un message au QG » | demande « Qu'est-ce que je dis au QG ? », puis envoie la réponse |
+| « SOS » / « Au secours » | SOS envoyé après 5 secondes, sauf si on dit « annule » |
+| « Quel temps fait-il ? » | lit la météo et le conseil |
+| « Où est le camp ? » | lit la direction et la distance du camp |
+| « J'ai bu un litre » | note l'eau bue |
+| « Comment je vais ? » | lit le pouls, l'eau et le conseil santé |
+| « Allume la lampe » / « Ouvre les tâches » / « Lance un test de vigilance » | fait l'action |
+| toute autre question | l'assistant de survie lit la fiche trouvée |
+
+La reconnaissance vocale dépend du navigateur (Chrome, Edge ; souvent avec internet). Sans micro ou sans réseau,
+on peut **taper la même commande** dans le panneau : elle est comprise de la même façon. Les réponses parlées
+utilisent les voix du téléphone et marchent hors ligne.
+
+## 🆘 SOS relié au QG
+
+Le bouton **SOS** (onglet Outils) déclenche l'envoi par **tous les canaux disponibles**, avec le suivi de chacun
+dans l'onglet QG :
+
+1. le **journal du QG** dans l'appli (toujours) ;
+2. la **station du camp**, si elle est connectée en Wi-Fi : `POST /sos` (elle relaie par satellite) ;
+3. le **serveur du QG** réglé dans **QG → Liaison QG** : `POST` du texte à l'adresse indiquée, avec les en-têtes
+   `Title`, `Priority` (5 = urgent) et `Tags`. Ce format est celui de **ntfy** : par exemple l'adresse
+   `https://ntfy.sh/un-nom-secret`, et l'appli ntfy sur le téléphone du QG abonnée au même nom reçoit une notification.
+   Le nom sert de mot de passe : en choisir un long et difficile à deviner ;
+4. un **SMS** déjà rédigé vers le téléphone du QG (bouton : il suffit d'appuyer sur Envoyer).
+
+Le message contient l'heure, la position GPS, sa précision, un lien vers la carte et la batterie. Tant que le SOS
+est actif, la position est renvoyée **toutes les 2 minutes** ; sans réseau, l'envoi attend et repart au retour
+du réseau. « Je vais bien : annuler le SOS » prévient le QG. Les autres alertes partent aussi vers le serveur du QG
+(priorité haute).
+
 ## 🗂️ Fichiers
 
 - `index.html` : structure des écrans
 - `style.css` : apparence
 - `app.js` : tout le fonctionnement, découpé en parties numérotées et commentées
+- `assistant.js` : le moteur de l'assistant de survie et son onglet
+- `voix.js` : l'assistant vocal (commandes parlées ou tapées)
+- `connaissances.js` : les 22 fiches de survie (français et anglais, avec sources)
+- `sw.js`, `manifest.json`, `icone.svg` : application installable et utilisable hors ligne
+- `DEFI-IA-FRUGALE.md` : documentation du défi « IA frugale » (méthode, mesures, démonstration)
+- `mascotte.svg`, `mascotte-soif.svg` : la mascotte de l'équipe (un serpent à cravate), et sa version « N'oublie pas de boire de l'eau ! »
 
 ## 🛠️ Technologies
 
@@ -64,7 +128,7 @@ les données de santé restent sur le téléphone.
 
 ## ⚠️ Limites connues
 
-- Sans internet : pas de nouvelle météo ni de carte (le reste de l'appli fonctionne).
+- Sans internet : la météo affichée est la dernière reçue (avec son heure), la carte n'affiche que les zones déjà vues.
 - Le QG n'est pas un vrai serveur : les messages sont affichés dans l'onglet QG
   (en vrai, ils partiraient par liaison satellite).
 - Le risque de tempête de sable est une estimation (vent, rafales, air sec).

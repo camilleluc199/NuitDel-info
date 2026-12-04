@@ -362,7 +362,7 @@ label { display: block; margin: 10px 0; }
 .petit { font-size: 16px; color: #aaa; }
 
 /* Sert à cacher un élément */
-.cache { display: none; }
+.cache { display: none !important; } /* !important : toujours caché, même si un autre style dit "display" */
 
 /* Carte GPS */
 #carte-gps {
@@ -630,3 +630,162 @@ button:disabled { opacity: 0.4; }
 .case-liste li { margin: 4px 0; }
 .j-quand { flex: 1; }
 #case-etat .pastille { margin-right: 4px; }
+
+/* ===== Onglets avec du texte (fenêtre Détails et commandes) et connexions ===== */
+.fenetre-onglets.onglets-texte button { font-size: 14px; color: white; padding: 10px 0; }
+.message-connexion { color: white; font-weight: bold; }
+.champ-station {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 80%;
+  margin: 10px auto 0 auto;
+  font-size: 15px;
+}
+.champ-station input {
+  font-size: 17px;
+  padding: 8px;
+  background: #333;
+  color: white;
+  border: 2px solid #888;
+  border-radius: 10px;
+}
+
+/* ===== Onglet Assistant ===== */
+.pour-lecteur {               /* texte lu par les lecteurs d'écran mais invisible */
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
+}
+.assistant-langue { display: flex; justify-content: center; gap: 6px; margin: 8px 0; }
+.assistant-langue button {
+  margin: 0; padding: 6px 12px; font-size: 15px;
+  border: 2px solid #888; border-radius: 16px; background: #333; color: white;
+}
+.assistant-langue button.actif { border-color: white; background: #555; }
+.assistant-form { display: flex; gap: 6px; margin: 10px 0; }
+.assistant-form input {
+  flex: 1; min-width: 0; font-size: 18px; padding: 10px;
+  background: #222; color: white; border: 2px solid #888; border-radius: 12px;
+}
+.assistant-form input:focus { outline: 3px solid #4da3ff; }
+.bouton-demander {
+  margin: 0; padding: 10px 14px; font-size: 17px; font-weight: bold;
+  border: 2px solid white; border-radius: 12px; background: #4dd0e1; color: #111;
+}
+.suggestions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 6px 0; }
+.puce {
+  margin: 0; padding: 6px 12px; font-size: 15px;
+  border: 2px solid #888; border-radius: 16px; background: #333; color: white;
+}
+.r-confiance {
+  display: flex; align-items: center; gap: 10px; justify-content: center;
+  font-weight: bold; padding: 6px; border-radius: 12px; background: rgba(0, 0, 0, 0.25);
+}
+.r-confiance .forme { transform: scale(0.7); }
+.r-confiance.ok { color: #7dff9a; }
+.r-confiance.attention { color: orange; }
+.r-confiance.danger { color: #ff7b7b; }
+.bouton-sos-petit {
+  display: block; margin: 12px auto; padding: 10px 24px; font-size: 18px; font-weight: bold;
+  border: 3px solid white; border-radius: 24px; background: #c00; color: white;
+}
+.lien-fiche {             /* une ligne "Pour maintenant" est un bouton qui ouvre la fiche */
+  display: flex; align-items: center; gap: 8px; width: 100%; margin: 0; padding: 0;
+  background: none; border: none; color: white; font-size: 17px; font-weight: bold; text-align: left; cursor: pointer;
+}
+#r-titre { font-size: 22px; letter-spacing: 1px; }   /* titre de la réponse : plus petit, les titres de fiche sont longs */
+
+/* ===== SOS relié au QG ===== */
+.bloc-sos { border: 3px solid red; background: linear-gradient(to bottom, #6a2a2a, #2a1414); }
+.bouton-lien { display: block; text-align: center; text-decoration: none; box-sizing: border-box; }
+.bouton-annuler-sos { border-color: #2ecc40; }
+/* le rond QG clignote en rouge tant qu'un SOS est actif */
+.bouton-qg.sos-actif { background: red; border-color: white; animation: clignote-sos 1s infinite; }
+@keyframes clignote-sos { 50% { background: #600; } }
+@media (prefers-reduced-motion: reduce) {
+  .bouton-qg.sos-actif { animation: none; }   /* pas de clignotement si l'utilisateur ne veut pas d'animations */
+}
+
+/* ===== Messagerie vers le QG ===== */
+.note-qg {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 8px;
+  padding: 10px;
+  font-size: 17px;
+  font-family: Arial, sans-serif;
+  background: #222;
+  color: white;
+  border: 2px solid #888;
+  border-radius: 12px;
+  resize: vertical;
+}
+.note-qg:focus { outline: 3px solid #4da3ff; }
+.compteur-note { text-align: right; margin: 4px 0; }
+.jour.note { flex-direction: column; align-items: flex-start; gap: 4px; }
+.note-entete { font-size: 13px; font-weight: normal; color: #ccc; }
+.note-texte { font-size: 17px; font-weight: normal; white-space: pre-wrap; }
+
+/* ===== Assistant vocal ===== */
+/* le bouton micro, en haut à droite (le rond QG est en haut à gauche) */
+.bouton-voix {
+  position: fixed;
+  top: 12px;
+  right: 10px;
+  z-index: 1800;
+  width: 54px;
+  height: 54px;
+  margin: 0;
+  border-radius: 50%;
+  border: 3px solid #4dd0e1;
+  background: linear-gradient(to bottom, #5a5a5a, #2a2a2a);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+}
+/* le micro dessiné avec des formes : un rectangle arrondi et un petit pied */
+.micro {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  width: 14px;
+  height: 22px;
+  margin-left: -7px;
+  border-radius: 7px;
+  background: white;
+}
+.micro::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 25px;
+  width: 16px;
+  height: 4px;
+  margin-left: -8px;
+  border-radius: 2px;
+  background: white;
+}
+.bouton-voix.ecoute { background: #4dd0e1; border-color: white; animation: ecoute-voix 1s infinite; }
+@keyframes ecoute-voix { 50% { box-shadow: 0 0 0 8px rgba(77, 208, 225, 0.35); } }
+@media (prefers-reduced-motion: reduce) { .bouton-voix.ecoute { animation: none; } }
+
+/* le panneau en bas de l'écran, au-dessus de la barre d'onglets */
+.panneau-voix {
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  bottom: 76px;
+  z-index: 2500;
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 12px;
+  border: 2px solid #4dd0e1;
+  border-radius: 18px;
+  background: linear-gradient(to bottom, #4a4a4a, #222);
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.6);
+  color: white;
+}
+.panneau-voix.cache { display: none; }
+.panneau-voix-haut { display: flex; justify-content: space-between; align-items: center; font-size: 18px; }
+.panneau-voix-fermer { position: static; }
+.voix-etat { font-weight: bold; color: #4dd0e1; min-height: 20px; margin: 8px 0 4px 0; }
+.voix-reponse { font-size: 18px; line-height: 1.4; margin: 6px 0; }
