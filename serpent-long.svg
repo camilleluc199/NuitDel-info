@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 80" role="img" aria-label="Le long serpent à cravate">
+  <!-- Le long serpent : il sépare les rectangles du cockpit. Couché, la tête levée à droite, la queue en crochet à gauche -->
+  <defs>
+    <linearGradient id="vertLong" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7ed957"/>
+      <stop offset="1" stop-color="#3fa33a"/>
+    </linearGradient>
+    <linearGradient id="vertCorps" gradientUnits="userSpaceOnUse" x1="0" y1="58" x2="0" y2="70">
+      <stop offset="0" stop-color="#7ed957"/>
+      <stop offset="1" stop-color="#3fa33a"/>
+    </linearGradient>
+  </defs>
+  <!-- la queue : fine, qui remonte en crochet -->
+  <path d="M60 64 L 40 64 Q 16 64, 16 46" fill="none" stroke="#1f6b22" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M60 64 L 40 64 Q 16 64, 16 46" fill="none" stroke="url(#vertCorps)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- le corps grossit doucement après la queue -->
+  <path d="M50 64 L 56 64" stroke="#1f6b22" stroke-width="11.0"/>
+  <path d="M55 64 L 61 64" stroke="#1f6b22" stroke-width="11.4"/>
+  <path d="M60 64 L 66 64" stroke="#1f6b22" stroke-width="11.7"/>
+  <path d="M65 64 L 71 64" stroke="#1f6b22" stroke-width="12.1"/>
+  <path d="M70 64 L 76 64" stroke="#1f6b22" stroke-width="12.5"/>
+  <path d="M75 64 L 81 64" stroke="#1f6b22" stroke-width="12.8"/>
+  <path d="M80 64 L 86 64" stroke="#1f6b22" stroke-width="13.2"/>
+  <path d="M85 64 L 91 64" stroke="#1f6b22" stroke-width="13.5"/>
+  <path d="M90 64 L 96 64" stroke="#1f6b22" stroke-width="13.9"/>
+  <path d="M95 64 L 101 64" stroke="#1f6b22" stroke-width="14.3"/>
+  <path d="M100 64 L 106 64" stroke="#1f6b22" stroke-width="14.6"/>
+  <path d="M105 64 L 111 64" stroke="#1f6b22" stroke-width="15.0"/>
+  <path d="M108 64 L 322 64 Q 342 64, 342 44 L 342 36" fill="none" stroke="#1f6b22" stroke-width="15" stroke-linecap="butt" stroke-linejoin="round"/>
+  <path d="M49 64 L 57 64" stroke="url(#vertCorps)" stroke-width="6.5"/>
+  <path d="M54 64 L 62 64" stroke="url(#vertCorps)" stroke-width="6.8"/>
+  <path d="M59 64 L 67 64" stroke="url(#vertCorps)" stroke-width="7.1"/>
+  <path d="M64 64 L 72 64" stroke="url(#vertCorps)" stroke-width="7.5"/>
+  <path d="M69 64 L 77 64" stroke="url(#vertCorps)" stroke-width="7.8"/>
+  <path d="M74 64 L 82 64" stroke="url(#vertCorps)" stroke-width="8.1"/>
+  <path d="M79 64 L 87 64" stroke="url(#vertCorps)" stroke-width="8.4"/>
+  <path d="M84 64 L 92 64" stroke="url(#vertCorps)" stroke-width="8.7"/>
+  <path d="M89 64 L 97 64" stroke="url(#vertCorps)" stroke-width="9.0"/>
+  <path d="M94 64 L 102 64" stroke="url(#vertCorps)" stroke-width="9.4"/>
+  <path d="M99 64 L 107 64" stroke="url(#vertCorps)" stroke-width="9.7"/>
+  <path d="M104 64 L 112 64" stroke="url(#vertCorps)" stroke-width="10.0"/>
+  <!-- le long corps tout droit, puis le cou qui se lève -->
+  <path d="M106 64 L 322 64 Q 342 64, 342 44 L 342 36" fill="none" stroke="url(#vertCorps)" stroke-width="10" stroke-linecap="butt" stroke-linejoin="round"/>
+  <!-- ventre plus clair -->
+  <path d="M58 67 L 318 67" stroke="#c9f2a8" stroke-width="2.5" stroke-linecap="round" opacity="0.9"/>
+  <!-- TÊTE -->
+  <ellipse cx="354" cy="26" rx="20" ry="13" fill="url(#vertLong)" stroke="#1f6b22" stroke-width="2.5"/>
+  <circle cx="352" cy="21" r="4.5" fill="white" stroke="#1f6b22" stroke-width="1.2"/>
+  <circle cx="353.5" cy="21" r="2.2" fill="#111"/>
+  <circle cx="369" cy="23" r="1" fill="#1f6b22"/>
+  <path d="M360 31 Q 367 34, 372 29" fill="none" stroke="#1f6b22" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- langue fourchue -->
+  <path d="M373 28 L 384 26 L 391 20 M 384 26 L 392 31" fill="none" stroke="#e0245e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- CRAVATE : le col autour du cou, le nœud, et la cravate qui pend -->
+  <ellipse cx="342" cy="42" rx="8.5" ry="3" fill="none" stroke="#c4161c" stroke-width="2.5"/>
+  <polygon points="345,43 353,42 352,48 346,48.5" fill="#e3262c" stroke="#8e0f13" stroke-width="1.2" stroke-linejoin="round"/>
+  <polygon points="346,48.5 352,48 356,58 351,64 345,58" fill="#e3262c" stroke="#8e0f13" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M346 53 L 353 51.5" stroke="#ff8a8e" stroke-width="1.3" stroke-linecap="round"/>
+</svg>

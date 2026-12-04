@@ -103,6 +103,12 @@ Un serpent vert à cravate rouge, dessiné par l'équipe :
 
 Boutons de démo dans l'onglet QG : « Simuler un pouls élevé », « Simuler la soif ».
 
+## 🃏 Onglet Jeux
+
+Pour souffler pendant une pause à l'ombre : à chaque ouverture de l'onglet, la mascotte apparaît avec des cartes de casino et dit « Ce petit jeu va te détendre ! » (case « Ne plus me le dire » pour la masquer, gardée en mémoire).
+
+Le jeu **Mah-jong** (solitaire), aux couleurs rouge et noir : 80 tuiles en pyramide sur 3 étages, à retirer par paires identiques et libres (rien dessus, côté gauche ou droit dégagé). Les tuiles sont distribuées pour que chaque partie soit faisable. Quand le plateau est vide, le serpent dit « Super, tu as réussi ! » à côté d'une machine à sous dont les rouleaux affichent G A G N É (`mascotte-gagne.svg`). Boutons Indice, Mélanger et Nouvelle partie ; chrono et meilleur temps gardés dans le téléphone. Fonctionne hors ligne.
+
 ## 🆘 SOS relié au QG
 
 Le bouton **SOS** (onglet Outils) déclenche l'envoi par **tous les canaux disponibles**, avec le suivi de chacun
@@ -131,7 +137,7 @@ du réseau. « Je vais bien : annuler le SOS » prévient le QG. Les autres aler
 - `connaissances.js` : les 22 fiches de survie (français et anglais, avec sources)
 - `sw.js`, `manifest.json`, `icone.svg` : application installable et utilisable hors ligne
 - `DEFI-IA-FRUGALE.md` : documentation du défi « IA frugale » (méthode, mesures, démonstration)
-- `mascotte.svg`, `mascotte-soif.svg`, `mascotte-pouls.svg` : la mascotte de l'équipe (un serpent à cravate), sa version « N'oublie pas de boire de l'eau ! » et sa version « Ton cœur s'emballe ! »
+- `mascotte.svg`, `mascotte-soif.svg`, `mascotte-pouls.svg`, `mascotte-cartes.svg` : la mascotte de l'équipe (un serpent à cravate), sa version « N'oublie pas de boire de l'eau ! », sa version « Ton cœur s'emballe ! » sa version joueuse de cartes « Ce petit jeu va te détendre ! » et sa version gagnante avec la machine à sous (`mascotte-gagne.svg`), et `serpent-long.svg` : le long serpent couché qui sépare les rectangles du cockpit
 
 ## 🛠️ Technologies
 

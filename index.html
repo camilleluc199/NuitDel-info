@@ -587,6 +587,76 @@
   </section>
 
   <!-- ========================================================= -->
+  <!-- ONGLET JEUX : le mah-jong, pour se détendre               -->
+  <!-- ========================================================= -->
+  <section id="jeux" class="onglet cache">
+    <h1>Jeux</h1>
+
+    <section class="bloc">
+      <h2 class="bloc-titre">Mah-jong</h2>
+      <p class="petit centre">Retire les tuiles par paires identiques. Une tuile est libre quand rien n'est posé dessus et que son côté gauche ou droit est dégagé.</p>
+
+      <div class="meteo-cadre">
+        <div class="meteo-ligne">
+          <div class="meteo-mini">
+            <span class="mini-titre">Paires</span>
+            <span id="mj-paires" class="mini-valeur">40</span>
+            <span class="mini-unite">restantes</span>
+          </div>
+          <div class="meteo-mini">
+            <span class="mini-titre">Temps</span>
+            <span id="mj-temps" class="mini-valeur">0:00</span>
+            <span class="mini-unite">min:s</span>
+          </div>
+          <div class="meteo-mini">
+            <span class="mini-titre">Record</span>
+            <span id="mj-record" class="mini-valeur">–</span>
+            <span class="mini-unite">meilleur temps</span>
+          </div>
+          <div class="meteo-mini">
+            <span class="mini-titre">Coups</span>
+            <span id="mj-coups" class="mini-valeur">0</span>
+            <span class="mini-unite">possibles</span>
+          </div>
+        </div>
+      </div>
+
+      <p id="mj-message" class="centre resultat" aria-live="polite"></p>
+      <div id="mj-plateau" class="mj-plateau" role="group" aria-label="Plateau de mah-jong"></div>
+
+      <div class="jeu-boutons">
+        <button class="mj-bouton" onclick="indiceMahjong()">Indice</button>
+        <button class="mj-bouton noir" onclick="melangerMahjong()">Mélanger</button>
+        <button class="mj-bouton" onclick="nouvellePartieMahjong()">Nouvelle partie</button>
+      </div>
+    </section>
+  </section>
+
+  <!-- La mascotte félicite l'explorateur quand le plateau est vide -->
+  <div id="popup-gagne" class="popup-mascotte cache" role="dialog" aria-modal="true" aria-labelledby="gagne-titre">
+    <div class="popup-carte popup-carte-jeux popup-gagne">
+      <button class="fenetre-fermer" onclick="fermerGagne()" aria-label="Fermer">✕</button>
+      <img class="popup-dessin" src="mascotte-gagne.svg" alt="La mascotte dit : Super, tu as réussi ! À côté, une machine à sous affiche GAGNÉ.">
+      <p id="gagne-titre" class="pour-lecteur">Super, tu as réussi !</p>
+      <p id="gagne-texte" class="gagne-texte"></p>
+      <button id="gagne-rejouer" class="bouton-demander soif-bouton bouton-jeux" onclick="fermerGagne(); nouvellePartieMahjong()">Rejouer</button>
+    </div>
+  </div>
+
+  <!-- La mascotte accueille l'explorateur quand il ouvre l'onglet Jeux -->
+  <div id="popup-jeux" class="popup-mascotte cache" role="dialog" aria-modal="true" aria-labelledby="jeux-titre">
+    <div class="popup-carte popup-carte-jeux">
+      <button class="fenetre-fermer" onclick="fermerAccueilJeux()" aria-label="Fermer">✕</button>
+      <img class="popup-dessin" src="mascotte-cartes.svg" alt="La mascotte tient des cartes de casino et dit : Ce petit jeu va te détendre !">
+      <p id="jeux-titre" class="pour-lecteur">Ce petit jeu va te détendre !</p>
+      <button id="jeux-cest-parti" class="bouton-demander soif-bouton bouton-jeux" onclick="fermerAccueilJeux()">C'est parti !</button>
+      <label class="option">
+        <input type="checkbox" id="jeux-ne-plus" onchange="choixAccueilJeux()"> Ne plus me le dire
+      </label>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
   <!-- ONGLET 6 : OUTILS (boussole, retour au camp, SOS, lampe)  -->
   <!-- ========================================================= -->
   <section id="outils" class="onglet cache">
@@ -829,6 +899,7 @@
     <button data-onglet="taches" onclick="afficherOnglet('taches')"><span class="forme forme-carre" style="--couleur:#2ecc40"></span><br>Tâches</button>
     <button data-onglet="sortie" onclick="afficherOnglet('sortie')"><span class="forme forme-triangle" style="--couleur:orange"></span><br>Sortie</button>
     <button data-onglet="vigilance" onclick="afficherOnglet('vigilance')"><span class="forme forme-losange" style="--couleur:#c77dff"></span><br>Vigilance</button>
+    <button data-onglet="jeux" onclick="afficherOnglet('jeux')"><span class="forme forme-carre" style="--couleur:#c77dff"></span><br>Jeux</button>
     <button data-onglet="outils" onclick="afficherOnglet('outils')"><span class="forme forme-ovale" style="--couleur:#f4c430"></span><br>Outils</button>
   </nav>
 

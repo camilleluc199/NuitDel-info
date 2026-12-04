@@ -22,6 +22,7 @@ function afficherOnglet(nom) {
   }
   window.scrollTo(0, 0);
   if (nom === "outils") majOutils();
+  if (nom === "jeux") { dessinerMahjong(); ouvrirAccueilJeux(); } // la mascotte accueille l'explorateur (partie 17)
   if (nom === "assistant") { majConseilsDuMoment(); majMesures(); } // fonctions de assistant.js
 
   // le rond QG : allumé quand on est sur le QG, et les alertes deviennent "vues"
@@ -188,10 +189,13 @@ function accessoirePour(message) {
 
 // Le dessin complet (serpent + accessoire), recadré sur la tête et le haut du corps
 function dessinSerpent(accessoire) {
+  // chaque dessin a son propre nom de dégradé : sinon tous les serpents de la page
+  // utiliseraient celui de la notification, qui est cachée, et ils seraient tout foncés
+  const id = "vert-" + Math.random().toString(36).slice(2, 9);
   return '<svg viewBox="100 -6 205 200" aria-hidden="true" focusable="false">'
-    + '<defs><linearGradient id="vert-notif" gradientUnits="userSpaceOnUse" x1="70" y1="0" x2="240" y2="0">'
+    + '<defs><linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="70" y1="0" x2="240" y2="0">'
     + '<stop offset="0" stop-color="#7ed957"/><stop offset="1" stop-color="#3fa33a"/></linearGradient></defs>'
-    + SERPENT_BASE + (ACCESSOIRES[accessoire] || "") + "</svg>";
+    + SERPENT_BASE.replaceAll("url(#vert-notif)", "url(#" + id + ")") + (ACCESSOIRES[accessoire] || "") + "</svg>";
 }
 
 // Les notifications les plus graves ont une bulle rouge (les autres : orange)
@@ -3386,3 +3390,246 @@ function simulerSoif() {
   verifierSoif(3); // comme s'il avait 3 L de retard
 }
 
+
+
+// -------------------------------------------------------------
+// 16. LE PETIT SERPENT À CÔTÉ DU TITRE DE CHAQUE ONGLET
+// -------------------------------------------------------------
+for (const titre of document.querySelectorAll(".onglet > h1")) {
+  const serpent = document.createElement("span");
+  serpent.className = "titre-serpent";
+  serpent.innerHTML = dessinSerpent(""); // la mascotte sans accessoire (dessin décoratif, ignoré par les lecteurs d'écran)
+  titre.prepend(serpent);
+}
+
+// Le long serpent à cravate entre chaque rectangle du cockpit
+const blocsCockpit = document.querySelectorAll("#cockpit > .bloc");
+for (let i = 1; i < blocsCockpit.length; i++) {
+  const separateur = document.createElement("div");
+  separateur.className = "serpent-separateur";
+  separateur.setAttribute("aria-hidden", "true"); // c'est une décoration
+  separateur.innerHTML = '<img src="serpent-long.svg" alt="">';
+  blocsCockpit[i].before(separateur);
+}
+
+
+// -------------------------------------------------------------
+// 17. ONGLET JEUX : le mah-jong, pour se détendre
+// -------------------------------------------------------------
+
+// ---------- L'accueil par la mascotte (à chaque ouverture de l'onglet) ----------
+function ouvrirAccueilJeux() {
+  if (localStorage.getItem("jeuxAccueilMasque") === "oui") return; // il a coché "Ne plus me le dire"
+  document.getElementById("popup-jeux").classList.remove("cache");
+  document.getElementById("jeux-cest-parti").focus();
+}
+function fermerAccueilJeux() {
+  document.getElementById("popup-jeux").classList.add("cache");
+  dessinerMahjong(); // le plateau prend la bonne taille maintenant qu'il est visible
+}
+function choixAccueilJeux() {
+  localStorage.setItem("jeuxAccueilMasque", document.getElementById("jeux-ne-plus").checked ? "oui" : "non");
+}
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape" && !document.getElementById("popup-jeux").classList.contains("cache")) fermerAccueilJeux();
+});
+
+// ---------- Le mah-jong (solitaire) ----------
+// Les 20 tuiles différentes, chacune en 4 exemplaires (80 tuiles), en rouge et noir.
+const CHIFFRES_MJ = ["一", "二", "三", "四", "五", "六", "七", "八", "九"];
+const TUILES_MJ = [];
+CHIFFRES_MJ.forEach(function (c, i) {   // les "caractères" : chiffre noir + 萬 rouge
+  TUILES_MJ.push({ html: '<span class="mj-chiffre">' + c + '</span><span class="mj-wan">萬</span>', nom: (i + 1) + " de caractères" });
+});
+[["東", "vent d'est"], ["南", "vent du sud"], ["西", "vent d'ouest"], ["北", "vent du nord"], ["發", "dragon vert"]].forEach(function (t) {
+  TUILES_MJ.push({ html: '<span class="mj-grand">' + t[0] + "</span>", nom: t[1] });   // en noir
+});
+[["中", "dragon rouge"], ["梅", "fleur de prunier"], ["蘭", "orchidée"], ["竹", "bambou"], ["菊", "chrysanthème"]].forEach(function (t) {
+  TUILES_MJ.push({ html: '<span class="mj-grand rouge">' + t[0] + "</span>", nom: t[1] });   // en rouge
+});
+TUILES_MJ.push({ html: '<span class="mj-blanc"></span>', nom: "dragon blanc" });
+
+// La pyramide : 8×6 tuiles en bas, 6×4 au milieu, 4×2 en haut = 80 tuiles
+const FORME_MJ = [];
+for (let y = 0; y < 6; y++) for (let x = 0; x < 8; x++) FORME_MJ.push({ x: x, y: y, z: 0 });
+for (let y = 1; y < 5; y++) for (let x = 1; x < 7; x++) FORME_MJ.push({ x: x, y: y, z: 1 });
+for (let y = 2; y < 4; y++) for (let x = 2; x < 6; x++) FORME_MJ.push({ x: x, y: y, z: 2 });
+
+let tuilesMj = [];          // les tuiles encore sur le plateau : {x, y, z, sorte}
+let choisieMj = null;       // la tuile sélectionnée
+let debutMj = null;         // heure du premier coup
+let minuteurMj = null;
+let recordMj = Number(localStorage.getItem("mahjongRecord") || 0); // en secondes, 0 = pas encore de record
+
+function caseOccupee(liste, x, y, z) {
+  return liste.some(t => t.x === x && t.y === y && t.z === z);
+}
+// Une tuile est libre si rien n'est dessus et si son côté gauche OU droit est vide
+function estLibre(t, liste) {
+  if (caseOccupee(liste, t.x, t.y, t.z + 1)) return false;
+  return !caseOccupee(liste, t.x - 1, t.y, t.z) || !caseOccupee(liste, t.x + 1, t.y, t.z);
+}
+
+// Distribue les tuiles pour que la partie soit TOUJOURS faisable :
+// on "démonte" le plateau à l'envers, en enlevant deux tuiles libres à la fois,
+// et on donne la même image à ces deux tuiles.
+function distribuer(places, paires) {
+  for (let essai = 0; essai < 100; essai++) {
+    const restantes = places.slice();
+    const sortes = paires.slice().sort(() => Math.random() - 0.5);
+    let reussi = true;
+    while (restantes.length > 0) {
+      const libres = restantes.filter(t => estLibre(t, restantes));
+      if (libres.length < 2) { reussi = false; break; }
+      libres.sort(() => Math.random() - 0.5);
+      const sorte = sortes.pop();
+      for (const t of [libres[0], libres[1]]) {
+        t.sorte = sorte;
+        restantes.splice(restantes.indexOf(t), 1);
+      }
+    }
+    if (reussi) return;
+  }
+  // presque impossible : on distribue au hasard
+  const sortes = paires.flatMap(s => [s, s]).sort(() => Math.random() - 0.5);
+  places.forEach((t, i) => t.sorte = sortes[i]);
+}
+
+function nouvellePartieMahjong() {
+  tuilesMj = FORME_MJ.map(p => ({ x: p.x, y: p.y, z: p.z }));
+  const paires = [];
+  for (let s = 0; s < TUILES_MJ.length; s++) paires.push(s, s); // 2 paires de chaque sorte = 4 tuiles
+  distribuer(tuilesMj, paires);
+  choisieMj = null;
+  debutMj = null;
+  clearInterval(minuteurMj);
+  document.getElementById("mj-message").textContent = "Touche deux tuiles identiques et libres.";
+  dessinerMahjong();
+}
+
+// Redistribue les tuiles qui restent (quand on est bloqué)
+function melangerMahjong() {
+  if (tuilesMj.length === 0) return;
+  const compte = {};
+  for (const t of tuilesMj) compte[t.sorte] = (compte[t.sorte] || 0) + 1;
+  const paires = [];
+  for (const s in compte) for (let i = 0; i < compte[s] / 2; i++) paires.push(Number(s));
+  distribuer(tuilesMj, paires);
+  choisieMj = null;
+  document.getElementById("mj-message").textContent = "Tuiles mélangées.";
+  dessinerMahjong();
+}
+
+// Les paires jouables tout de suite
+function pairesLibres() {
+  const libres = tuilesMj.filter(t => estLibre(t, tuilesMj));
+  const paires = [];
+  for (let i = 0; i < libres.length; i++)
+    for (let j = i + 1; j < libres.length; j++)
+      if (libres[i].sorte === libres[j].sorte) paires.push([libres[i], libres[j]]);
+  return paires;
+}
+
+function indiceMahjong() {
+  const paires = pairesLibres();
+  if (paires.length === 0) {
+    document.getElementById("mj-message").textContent = "Plus aucune paire libre : appuie sur Mélanger.";
+    return;
+  }
+  const [a, b] = paires[0];
+  document.getElementById("mj-message").textContent = "Indice : les deux " + TUILES_MJ[a.sorte].nom + ".";
+  for (const t of [a, b]) t.indice = true;
+  dessinerMahjong();
+  setTimeout(function () { a.indice = b.indice = false; dessinerMahjong(); }, 1500);
+}
+
+function toucherTuile(t) {
+  const message = document.getElementById("mj-message");
+  if (!estLibre(t, tuilesMj)) { message.textContent = "Cette tuile est bloquée."; return; }
+  if (!debutMj) { // le chrono démarre au premier coup
+    debutMj = Date.now();
+    minuteurMj = setInterval(majInfosMahjong, 1000);
+  }
+  if (choisieMj === t) { choisieMj = null; message.textContent = ""; }
+  else if (choisieMj && choisieMj.sorte === t.sorte) {
+    // une paire : on retire les deux tuiles
+    tuilesMj = tuilesMj.filter(u => u !== t && u !== choisieMj);
+    choisieMj = null;
+    message.textContent = "Paire retirée !";
+    if (tuilesMj.length === 0) finMahjong();
+    else if (pairesLibres().length === 0) message.textContent = "Plus aucune paire libre : appuie sur Mélanger.";
+  } else {
+    choisieMj = t;
+    message.textContent = TUILES_MJ[t.sorte].nom + " choisie.";
+  }
+  dessinerMahjong();
+}
+
+function finMahjong() {
+  clearInterval(minuteurMj);
+  const secondes = Math.round((Date.now() - debutMj) / 1000);
+  let texte = "Bravo, plateau vidé en " + formatTemps(secondes) + " !";
+  if (!recordMj || secondes < recordMj) {
+    recordMj = secondes;
+    localStorage.setItem("mahjongRecord", secondes);
+    texte += " Nouveau record !";
+  }
+  document.getElementById("mj-message").textContent = texte;
+  // le serpent et la machine à sous "GAGNÉ"
+  document.getElementById("gagne-texte").textContent = texte.replace("Bravo, plateau", "Plateau");
+  document.getElementById("popup-gagne").classList.remove("cache");
+  document.getElementById("gagne-rejouer").focus();
+}
+function fermerGagne() {
+  document.getElementById("popup-gagne").classList.add("cache");
+}
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape") fermerGagne();
+});
+
+function formatTemps(s) {
+  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+}
+
+function majInfosMahjong() {
+  const secondes = debutMj ? Math.round((Date.now() - debutMj) / 1000) : 0;
+  document.getElementById("mj-paires").textContent = tuilesMj.length / 2;
+  document.getElementById("mj-temps").textContent = formatTemps(secondes);
+  document.getElementById("mj-record").textContent = recordMj ? formatTemps(recordMj) : "–";
+  const coups = pairesLibres().length;
+  document.getElementById("mj-coups").textContent = coups;
+  document.getElementById("mj-coups").parentElement.classList.toggle("mj-alerte", coups === 0 && tuilesMj.length > 0);
+}
+
+// Dessine le plateau : chaque étage est décalé un peu vers le haut et la gauche (effet de pile)
+function dessinerMahjong() {
+  const plateau = document.getElementById("mj-plateau");
+  const largeur = plateau.clientWidth || 340;
+  const L = Math.floor((largeur - 12) / 8);   // largeur d'une tuile
+  const H = Math.round(L * 1.3);               // hauteur d'une tuile
+  plateau.style.height = (6 * H + 14) + "px";
+  plateau.style.setProperty("--l", L + "px");
+  plateau.innerHTML = "";
+  const ordre = tuilesMj.slice().sort((a, b) => a.z - b.z || a.y - b.y || a.x - b.x);
+  for (const t of ordre) {
+    const b = document.createElement("button");
+    const libre = estLibre(t, tuilesMj);
+    b.className = "mj-tuile" + (libre ? "" : " bloquee") + (t === choisieMj ? " choisie" : "") + (t.indice ? " indice" : "");
+    b.style.left = (t.x * L + 8 - t.z * 4) + "px";
+    b.style.top = (t.y * H + 8 - t.z * 4) + "px";
+    b.style.width = L + "px";
+    b.style.height = H + "px";
+    b.innerHTML = TUILES_MJ[t.sorte].html;
+    b.setAttribute("aria-label", TUILES_MJ[t.sorte].nom + (libre ? "" : ", bloquée"));
+    b.onclick = function () { toucherTuile(t); };
+    plateau.appendChild(b);
+  }
+  majInfosMahjong();
+}
+window.addEventListener("resize", function () {
+  if (!document.getElementById("jeux").classList.contains("cache")) dessinerMahjong();
+});
+
+// on remet la case "Ne plus me le dire" comme l'explorateur l'avait laissée, et on prépare une partie
+document.getElementById("jeux-ne-plus").checked = localStorage.getItem("jeuxAccueilMasque") === "oui";
+nouvellePartieMahjong();

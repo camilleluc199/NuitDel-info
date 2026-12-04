@@ -15,7 +15,13 @@ h1 { font-size: 28px; }
 .onglet > h1 {
   margin: 4px 0 15px 66px;
   line-height: 52px;
+  display: flex;            /* le petit serpent et le titre sur la même ligne */
+  align-items: center;
+  gap: 8px;
 }
+/* le petit serpent à côté du titre */
+.titre-serpent { width: 48px; height: 47px; flex-shrink: 0; }
+.titre-serpent svg { width: 100%; height: 100%; }
 
 /* ===== Petit rond QG en haut à gauche (sur tous les onglets) ===== */
 .bouton-qg {
@@ -865,3 +871,75 @@ button:disabled { opacity: 0.4; }
 @media (prefers-reduced-motion: reduce) {
   .dessin-pouls { animation: none; }   /* pas de battement si l'utilisateur ne veut pas d'animations */
 }
+
+/* ===== Onglet Jeux : mah-jong en rouge et noir ===== */
+nav button { font-size: 11px; }        /* 7 onglets : un peu plus petit pour que tout tienne */
+.popup-carte-jeux { border-color: #b3001b; background: linear-gradient(to bottom, #ffffff, #ffe9ec); }
+.bouton-jeux { background: #b3001b; color: white; }
+.popup-carte .option { color: #333; margin-top: 8px; }
+
+/* le plateau : un tapis noir avec une lueur rouge */
+.mj-plateau {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  margin: 8px auto;
+  border-radius: 12px;
+  border: 2px solid #b3001b;
+  background: radial-gradient(circle at center, #3a0008, #0a0a0a 75%);
+}
+/* une tuile : ivoire, bord noir, épaisseur rouge */
+.mj-tuile {
+  position: absolute;
+  padding: 0;
+  margin: 0;
+  border: 1.5px solid #111;
+  border-radius: 5px;
+  background: linear-gradient(to bottom, #fffdf6, #efe6d2);
+  box-shadow: 2px 2px 0 #b3001b, 4px 4px 0 #111;
+  color: #111;
+  font-family: "Noto Serif CJK SC", "Songti SC", "SimSun", serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+.mj-tuile.bloquee { filter: brightness(0.72); cursor: default; }
+.mj-tuile.choisie { background: #b3001b; color: white; transform: translateY(-3px); }
+.mj-tuile.choisie .mj-wan, .mj-tuile.choisie .rouge { color: white; }
+.mj-tuile.indice { outline: 3px solid #ff2a40; outline-offset: 1px; animation: clignote 0.5s infinite alternate; }
+@keyframes clignote { to { outline-color: #111; } }
+@media (prefers-reduced-motion: reduce) { .mj-tuile { transition: none; } .mj-tuile.indice { animation: none; } }
+.mj-chiffre { font-size: calc(var(--l) * 0.42); font-weight: bold; }
+.mj-wan { font-size: calc(var(--l) * 0.42); color: #c8001e; font-weight: bold; }
+.mj-grand { font-size: calc(var(--l) * 0.62); font-weight: bold; }
+.mj-grand.rouge { color: #c8001e; }
+.mj-blanc { width: 55%; height: 55%; border: 3px double #c8001e; border-radius: 3px; }
+
+.jeu-boutons { display: flex; gap: 8px; justify-content: center; margin: 10px 0; }
+.mj-bouton {
+  flex: 1;
+  max-width: 130px;
+  padding: 12px 4px;
+  font-size: 16px;
+  font-weight: bold;
+  border-radius: 10px;
+  border: 2px solid #111;
+  background: #b3001b;
+  color: white;
+}
+.mj-bouton.noir { background: #111; border-color: #b3001b; }
+/* les cases du jeu en noir bordé de rouge */
+#jeux .meteo-mini { background: linear-gradient(to bottom, #1a1a1a, #000); border-color: #b3001b; }
+#jeux .meteo-mini .mini-valeur { color: white; }
+#jeux .meteo-mini.mj-alerte { background: #b3001b; }
+/* la fenêtre "Super, tu as réussi !" : plus large pour la machine à sous */
+.popup-gagne { max-width: 460px; }
+.popup-gagne .popup-dessin { width: 100%; max-height: none; }
+.gagne-texte { color: #111; font-weight: bold; text-align: center; margin: 4px 0 10px; }
+/* le long serpent entre les rectangles du cockpit */
+.serpent-separateur { margin: -6px auto -4px; max-width: 440px; padding: 0 6px; }
+.serpent-separateur img { display: block; width: 100%; height: auto; }
