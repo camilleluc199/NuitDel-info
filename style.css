@@ -946,3 +946,10 @@ nav button { font-size: 11px; }        /* 7 onglets : un peu plus petit pour que
 /* la fenêtre du serpent en costume (onglet Sortie) */
 .popup-carte-sortie { border-color: #111; }
 .bouton-sortie { background: #111; color: white; }
+/* le résultat du test de réflexes dans la fenêtre du serpent */
+.vigil-resultat { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 6px 0 12px; color: #111; }
+.vigil-ms { font-size: 40px; font-weight: bold; padding: 4px 18px; border-radius: 12px; border: 4px solid #2ecc40; }
+.vigil-ms.attention { border-color: orange; }
+.vigil-ms.danger { border-color: red; color: #c8001e; }
+.vigil-verdict { font-weight: bold; text-align: center; }
+.vigil-moyenne { font-size: 14px; color: #444; }

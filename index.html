@@ -875,6 +875,23 @@
     </div>
   </div>
 
+  <!-- Le serpent joueur de poker donne le résultat du test de réflexes (onglet Vigilance) -->
+  <div id="popup-vigilance" class="popup-mascotte cache" role="dialog" aria-modal="true" aria-labelledby="vigil-titre" aria-describedby="vigil-resultat">
+    <div class="popup-carte popup-carte-sortie">
+      <button class="fenetre-fermer" onclick="fermerPopupVigilance()" aria-label="Fermer">✕</button>
+      <img class="popup-dessin" src="mascotte-vigilance.svg" alt="La mascotte, avec une visière de croupier et des cartes retournées, plisse les yeux et dit : Tu bluffes ou quoi ?">
+      <p id="vigil-titre" class="pour-lecteur">Tu bluffes ou quoi ?</p>
+      <!-- le résultat du test -->
+      <div id="vigil-resultat" class="vigil-resultat">
+        <span id="vigil-ms" class="vigil-ms">--</span>
+        <span id="vigil-verdict" class="vigil-verdict"></span>
+        <span id="vigil-moyenne" class="vigil-moyenne"></span>
+      </div>
+      <button id="vigil-ok" class="bouton-demander soif-bouton bouton-sortie" onclick="fermerPopupVigilance()">OK</button>
+      <button class="meteo-bouton" onclick="fermerPopupVigilance(); lancerTest()">Refaire le test</button>
+    </div>
+  </div>
+
   <div id="popup-soif" class="popup-mascotte cache" role="dialog" aria-modal="true" aria-labelledby="soif-titre" aria-describedby="soif-detail">
     <div class="popup-carte">
       <button class="fenetre-fermer" onclick="fermerSoif(true)" aria-label="Fermer le rappel (il reviendra dans 30 minutes)">✕</button>

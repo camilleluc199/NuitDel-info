@@ -1537,7 +1537,28 @@ rond.onclick = function () {
   localStorage.setItem("historiqueReaction", JSON.stringify(historique));
   afficherHistorique();
   majVigilanceSante();
+
+  // le test est fini : le serpent joueur de poker donne le résultat
+  afficherPopupVigilance(tempsMs, verdict);
 };
+
+function afficherPopupVigilance(tempsMs, verdict) {
+  const ms = document.getElementById("vigil-ms");
+  ms.textContent = tempsMs + " ms";
+  ms.className = "vigil-ms " + etatReaction(tempsMs); // vert, orange ou rouge
+  document.getElementById("vigil-verdict").textContent = verdict;
+  const moyenne = calculerMoyenne();
+  document.getElementById("vigil-moyenne").textContent =
+    historique.length > 1 ? "Ta moyenne : " + moyenne + " ms sur " + historique.length + " tests" : "Premier test enregistré";
+  document.getElementById("popup-vigilance").classList.remove("cache");
+  document.getElementById("vigil-ok").focus();
+}
+function fermerPopupVigilance() {
+  document.getElementById("popup-vigilance").classList.add("cache");
+}
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape" && !document.getElementById("popup-vigilance").classList.contains("cache")) fermerPopupVigilance();
+});
 
 // Moyenne des temps de réaction (null s'il n'y a pas encore de test)
 function calculerMoyenne() {
